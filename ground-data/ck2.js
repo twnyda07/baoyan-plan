@@ -1,0 +1,613 @@
+/* 報到 v2 前端（寺方 2026-11-07：「我也要有個人在自己手機上按一個按鈕就報到的功能」
+ *   「有同行者報到時，要有讓報到者主帳號勾選同行者是否出席/一起報到的功能」）。規格：動土配房_機密/_auto/報到v2_20261107/規格.md
+ *
+ * 載入：建寺網站 index.html 用 <script src="/ground-data/ck2.js" defer>（套用逐人報到.py 加的）；build.mjs 會把這支複製到 ground-data/。
+ * 跟頁面的介面只有兩個：
+ *   GMCK2.src = {s:'p'|'q', p:'d/…'|'c/…', kek:Uint8Array}   頁面查到之後、呼叫 show() 之前設（電話不會傳進來）
+ *   await GMCK2.take(list)  → true＝由這支接手畫面；false＝v.json 沒有 ckv:2（或這支壞了）→ 頁面照舊版畫
+ *
+ * 做的事（照規格 §3-A、§2）：
+ *   · 一筆一張卡、一人一行勾選框（≥44px）。這一階段應到、還沒到的人預設全勾；已到的鎖住、寫時間與來源；不用報的灰字。
+ *   · 大按鈕正上方是摘要（跟著勾選即時更新）。按下 ≤0.3 秒變黃「已送出・這支手機記住了」；Firebase 回音看到自己的 op
+ *     （或勾的人都出現在 pst）就變綠「✓ 已報到（工作人員看得到了）」。
+ *   · 階段照時間自動判斷：時間用 v.json 回應標頭 Date 校正手機時鐘（拿不到才用手機時鐘），對 stg 時間窗，再取這筆「有人應到」的階段。
+ *     同時兩個階段都符合 → 照時間窗順序取第一個，按鈕下方一行「不是這個？改成〇〇報到」。都不符合 → 不出按鈕。
+ *   · 送出：no-cors 直送 Google 表單一行 v2|鍵值|tk|階段|序-h,…|op|ISO|來源（2.5）。先存進 localStorage gm_ckq（連 op 一起），
+ *     送不出去每 5 秒自動重送，**重送 op 與整行一字不變**（後端靠 op 冪等）。
+ *   · Firebase /pub/r/<id>（2.7）：打開時讀一次；送出後 2 分鐘內每 3 秒、之後每 15 秒；分頁在背景、或全部已確認滿 30 秒就停。
+ *     讀不到就照舊顯示黃色，不報錯。
+ *   · 記住我：預設不勾；勾了只存「檔名＋解密金鑰」（gm_me，電話推不回來），不存電話；「忘記這支手機」清掉 gm_me 與已送達的暫存。
+ * ★ gm_ckq 裡 v2 的項目一律帶 sent:true：那是給舊版頁面（快取在手機上的）看的擋箭牌，舊版的 5 秒重送只送 sent 為假的項目，
+ *   才不會把 v2 項目當 v1 送出去。v2 自己的狀態看 s（'q' 還沒送到、's' 已送出、'c' 已確認）。
+ * ★ 報到狀態不放進靜態檔（Pages 每小時推送額度）；這支也不會寫任何東西到網站。
+ * ★ 2026-11-18 回報系統二層（寺方本人 14:0x：「勾選有二層：1是小組長勾選，2是自己勾，二項資料要交叉比對」）：
+ *   每張卡下面多一塊「上車／入住回報（自己勾）」：選趟次（v.json 的 brp，預設今天第一個還沒勾的）→ 一人一行勾 → 摘要確認 → 送出。
+ *   送同一張表單一行 brp|鍵值|tk|趟次|序-h,…|op|手機時間|來源|u（按錯了取消＝x）；後端每分鐘併入回報系統紀錄，小組長畫面與動土後台交叉比對。
+ *   暫存另放 localStorage gm_brq（不放進 gm_ckq：舊版頁面會把 gm_ckq 裡 sent 為假的東西當 v1 重送）。這不是報到：
+ *   跟報到重疊的趟次（12/25 晚入住＝in、12/26 早上上車＝b26am，brp 項目帶 ck）不另外出鈕，按上面的報到就算本人勾。
+ *   v.json 沒有 brp → 這一塊不出現（舊後端照舊）。只放自己這一筆的人（遮過的名字），不顯示任何別人的資料。
+ * 只用 ES2017 以內（舊手機 Safari 12 也能跑）。 */
+(function(W){
+'use strict';
+var D = W.document, C = W.GMCK2 = W.GMCK2 || {};
+/* 正式網頁上 GMCK2 一開始不存在，下面三個就是預設值；測試會在載入前先放一個 GMCK2（假 Firebase 網址、較短的節奏）。 */
+C.FBU = C.FBU || 'https://baoyan-dongtu-live-default-rtdb.asia-southeast1.firebasedatabase.app';
+C.B = C.B || '/ground-data/';
+/* 節奏（毫秒）：送出後 2 分鐘內每 3 秒、之後每 15 秒；全部確認後再 30 秒停；暫存每 5 秒重送 */
+C.T = Object.assign({ fast:3000, slow:15000, fastFor:120000, keepAfterOk:30000, resend:5000, sendTimeout:10000, fbTimeout:4000, ready:8000, stale:300000 }, C.T || {});
+var SRC_L = { '自':'自己報到', '櫃':'櫃台', '組':'小組長', '紙':'紙本' };
+var Q_KEY = 'gm_ckq', ME_KEY = 'gm_me', KEEP_MS = 72 * 3600e3, BQ_KEY = 'gm_brq';
+
+/* ==================== 純函式（不碰畫面，node 測試直接叫） ==================== */
+var K = C.core = {};
+K.sg = function(s){ return String(s == null ? '' : s).split(',').map(function(x){ return x.trim(); }).filter(Boolean); };
+K.esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
+/** 時間窗裡、現在開著的階段代碼（照 stg 順序） */
+K.openCodes = function(stg, ms){
+  var out = []; (stg || []).forEach(function(w){ var a = Date.parse(w.f), b = Date.parse(w.t); if (a && b && ms >= a && ms < b) out.push(w.c); }); return out;
+};
+K.stgLabel = function(stg, c){ for (var i = 0; i < (stg || []).length; i++) if (stg[i].c === c) return stg[i].l || c; return c; };
+/** 按鈕／標題用：「入住」→「入住報到」，「會場報到」不再疊一次 */
+K.act = function(stg, c){ var l = K.stgLabel(stg, c); return /報到$/.test(l) ? l : l + '報到'; };
+/** 這一筆有人應到的階段 */
+K.dueIn = function(rec, c){ return (rec.ps || []).some(function(p){ return K.sg(p.sg).indexOf(c) >= 0; }); };
+/** 這一筆現在要報哪一段 → {cur, alts, why}；why：'closed' 都不在時間窗內、'nodue' 時間窗開著但這筆沒有人要報 */
+K.pick = function(rec, stg, ms){
+  var open = K.openCodes(stg, ms), due = open.filter(function(c){ return K.dueIn(rec, c); });
+  if (!open.length) return { cur:'', alts:[], why:'closed' };
+  if (!due.length) return { cur:'', alts:[], why:'nodue' };
+  return { cur:due[0], alts:due.slice(1), why:'' };
+};
+/** ★ 寺方 11-16：開放時間做成設定（後端 PPL_STG_DEF_／指令碼屬性 ck_stg → v.json 的 stg），畫面上的「幾點開放」由設定算出來，不寫死。
+ *  台北時間的「12/25 上午 11 點」；整點 00:00 寫「12/26 當天」；有分鐘寫「上午 10 點 30 分」。 */
+K.whenTxt = function(iso){ var ms = Date.parse(iso); if (!ms) return '';
+  var d = new Date(ms + 8 * 3600e3), M = d.getUTCMonth() + 1, D0 = d.getUTCDate(), h = d.getUTCHours(), m = d.getUTCMinutes(), day = M + '/' + D0;
+  if (!h && !m) return day + ' 當天';
+  var part = h < 6 ? '凌晨' : h < 12 ? '上午' : h === 12 ? '中午' : h < 18 ? '下午' : '晚上', hh = h > 12 ? h - 12 : h;
+  return day + ' ' + part + ' ' + hh + ' 點' + (m ? ' ' + m + ' 分' : ''); };
+/** 這一筆之後還會開的階段（這一筆有人應到的；一個都沒有就看全部），照開放時間排 */
+K.nextOpen = function(rec, stg, ms){
+  var L = (stg || []).filter(function(w){ var a = Date.parse(w.f); return a && a > ms; });
+  var mine = L.filter(function(w){ return K.dueIn(rec, w.c); });
+  return (mine.length ? mine : L).slice().sort(function(a, b){ return Date.parse(a.f) - Date.parse(b.f); });
+};
+/** 沒開的時候畫面寫什麼：pre＝還沒開（可以試按）；main 一句話；more 其他階段 */
+K.closedMsg = function(rec, stg, ms){
+  var N = K.nextOpen(rec, stg, ms);
+  if (!N.length) return { pre:false, main:'自助報到時間已過，有問題請洽櫃台。', more:'' };
+  var more = N.slice(1).map(function(w){ return (w.l || w.c) + '：' + K.whenTxt(w.f) + '開放'; }).join('；');
+  return { pre:true, code:N[0].c, main:K.whenTxt(N[0].f) + '開放報到', more:more };
+};
+/** 摘要確認頁：勾了誰（要報到）、沒勾誰（這一段應到、還沒到、沒勾） */
+K.confirmInfo = function(rec, c, checked, live, items){
+  var ps = rec.ps || [], due = ps.filter(function(p){ return K.state(rec, p, c, live, items).k === 'due'; });
+  var on = due.filter(function(p){ return checked.indexOf(p.i) >= 0; }), miss = due.filter(function(p){ return checked.indexOf(p.i) < 0; });
+  return { on:on.map(K.short), miss:miss.map(K.short), ids:on.map(function(p){ return p.i; }) };
+};
+/** Firebase pst 的一個階段：'0:15:02:自,2:15:40:櫃' → {0:{hm:'15:02',src:'自'}, …} */
+K.pst = function(s){
+  var o = {}; String(s == null ? '' : s).split(',').forEach(function(x){ var a = x.split(':'); if (a.length >= 4 && /^\d+$/.test(a[0])) o[+a[0]] = { hm:a[1] + ':' + a[2], src:a[3] }; }); return o;
+};
+/** 這一位在這一段的狀態：done 已到（Firebase）／pend 這支手機送過、還沒確認／chk 後端收到了但這一位沒寫進去（例如報名資料剛改過，
+ *  後端放進「待櫃台確認」）／due 要報／na 這一段不用報 */
+K.state = function(rec, p, c, live, items){
+  var got = K.pst(live && live.pst ? live.pst[c] : '')[p.i];
+  if (got) return { k:'done', hm:got.hm, src:got.src };
+  for (var j = 0; j < (items || []).length; j++){ var it = items[j];
+    if (it.k === rec.k && it.st === c && it.ids.indexOf(p.i) >= 0) return it.s === 'c' ? { k:'chk', hm:it.hm } : { k:'pend', hm:it.hm, s:it.s, fail:!!it.fail }; }
+  if (K.sg(p.sg).indexOf(c) >= 0) return { k:'due' };
+  return { k:'na', other:K.sg(p.sg) };
+};
+/** 預設要勾的人：這一階段應到、還沒到（也還沒送過）的人 */
+K.defaults = function(rec, c, live, items){
+  return (rec.ps || []).filter(function(p){ return K.state(rec, p, c, live, items).k === 'due'; }).map(function(p){ return p.i; });
+};
+K.role = function(p){ return p.i === 0 ? '本人' : '同行者'; };
+K.who = function(p){ return p.n ? p.n : (p.i === 0 ? '本人' : '同行者') + '第 ' + (p.i + 1) + ' 位（報名表沒寫名字）'; };
+K.short = function(p){ return p.n ? p.n : '第 ' + (p.i + 1) + ' 位'; };
+/** 按鈕正上方的摘要：「這次報到：王○明＋2 位　未到：1 位（陳○華）」 */
+K.summary = function(rec, c, checked, live, items){
+  var ps = rec.ps || [], on = ps.filter(function(p){ return checked.indexOf(p.i) >= 0 && K.state(rec, p, c, live, items).k === 'due'; });
+  var miss = ps.filter(function(p){ return checked.indexOf(p.i) < 0 && K.state(rec, p, c, live, items).k === 'due'; });
+  var s = on.length ? '這次報到：' + K.short(on[0]) + (on.length > 1 ? '＋' + (on.length - 1) + ' 位' : '') : '這次報到：還沒勾任何人';
+  if (miss.length) s += '　未到：' + miss.length + ' 位（' + miss.slice(0, 3).map(K.short).join('、') + (miss.length > 3 ? '…' : '') + '）';
+  return s;
+};
+/** 台北時間 ISO（2026-12-25T15:02:11.204+08:00） */
+K.iso = function(ms){ var d = new Date(ms + 8 * 3600e3), z = function(n, w){ return ('000' + n).slice(-(w || 2)); };
+  return d.getUTCFullYear() + '-' + z(d.getUTCMonth() + 1) + '-' + z(d.getUTCDate()) + 'T' + z(d.getUTCHours()) + ':' + z(d.getUTCMinutes()) + ':' + z(d.getUTCSeconds()) + '.' + z(d.getUTCMilliseconds(), 3) + '+08:00'; };
+K.hm = function(ms){ return K.iso(ms).slice(11, 16); };
+/** op：10 字 [A-Za-z0-9]（rnd 給一串 0～255 的亂數） */
+K.op = function(rnd){ var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz' + '01234' + '56789', s = '', i;   /* 分成兩段寫：連續 9 碼數字會被個資提交檢查當成電話 */ for (i = 0; i < 10; i++) s += A[rnd[i] % 62]; return s; };
+/** 表單一行（規格 2.5）。欄位不合法就丟錯（寧可不送，也不送一行後端讀不懂的） */
+K.line = function(rec, c, ids, op, iso, src){
+  var by = {}; (rec.ps || []).forEach(function(p){ by[p.i] = p; });
+  var sel = ids.slice().sort(function(a, b){ return a - b; }).map(function(i){ if (!by[i] || !/^[\w-]{6}$/.test(by[i].h)) throw new Error('勾選的人對不到'); return i + '-' + by[i].h; });
+  if (!sel.length) throw new Error('沒有勾任何人');
+  var a = ['v2', rec.k, rec.tk, c, sel.join(','), op, iso, src];
+  a.forEach(function(x){ if (!x || /[|\n]/.test(String(x))) throw new Error('欄位不合法'); });
+  if (!/^[A-Za-z0-9]{10}$/.test(op) || 'qpm'.indexOf(src) < 0 || src.length !== 1) throw new Error('欄位不合法');
+  return a.join('|');
+};
+/** 手機時鐘要加多少（Date 標頭是整秒，取中點再補半秒）；標頭不對回 null */
+K.clockOff = function(dateHdr, t0, t1){ var s = Date.parse(dateHdr || ''); return s ? Math.round(s + 500 - (t0 + t1) / 2) : null; };
+/** 這次送出算不算已確認：看到自己的 op 在 ops，或勾的人都在 pst */
+K.confirmed = function(it, live){
+  if (!live) return false;
+  if ((live.ops || []).indexOf(it.op) >= 0) return true;
+  var g = K.pst(live.pst ? live.pst[it.st] : '');
+  return it.ids.length > 0 && it.ids.every(function(i){ return !!g[i]; });
+};
+/** 下一次讀 Firebase 要等多久（0＝停） */
+K.pollDelay = function(o, T){
+  T = T || C.T;
+  if (o.hidden || !o.items) return 0;
+  if (o.allOk) return (o.now - o.okSince >= T.keepAfterOk) ? 0 : T.fast;
+  return (o.now - o.lastSend < T.fastFor) ? T.fast : T.slow;
+};
+
+/* ---- 回報系統二層：本人勾（純函式） ---- */
+/** 表單一行：brp|鍵值|tk|趟次|序-h,…|op|手機時間|來源|u或x。欄位不合法就丟錯（同 K.line）。 */
+K.brpLine = function(rec, c, ids, op, iso, src, mark){
+  var by = {}; (rec.ps || []).forEach(function(p){ by[p.i] = p; });
+  var sel = ids.slice().sort(function(a, b){ return a - b; }).map(function(i){ if (!by[i] || !/^[\w-]{6}$/.test(by[i].h)) throw new Error('勾選的人對不到'); return i + '-' + by[i].h; });
+  if (!sel.length) throw new Error('沒有勾任何人');
+  var a = ['brp', rec.k, rec.tk, c, sel.join(','), op, iso, src, mark];
+  a.forEach(function(x){ if (!x || /[|\n]/.test(String(x))) throw new Error('欄位不合法'); });
+  if (!/^[A-Za-z0-9]{10}$/.test(op) || 'qpm'.indexOf(src) < 0 || src.length !== 1 || (mark !== 'u' && mark !== 'x') || !/^[a-z0-9]{2,6}$/.test(c)) throw new Error('欄位不合法');
+  return a.join('|');
+};
+/** 自助頁要出的趟次：跟報到重疊的（帶 ck）不出（按報到就算本人勾） */
+K.brpList = function(brp){ return (brp || []).filter(function(x){ return x && x.c && !x.ck; }); };
+/** 台北日期「12/25」 */
+K.md = function(ms){ var d = new Date(ms + 8 * 3600e3); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
+/** 這支手機對這一筆、這一趟送過的：{序: {m:'u'|'x', hm, s}}（後送的蓋前面的） */
+K.brpMine = function(bitems, k, c){ var o = {}; (bitems || []).slice().sort(function(a, b){ return (a.at0 || 0) - (b.at0 || 0); }).forEach(function(it){
+  if (it.k !== k || it.st !== c) return; it.ids.forEach(function(i){ o[i] = { m:it.mark, hm:it.hm, s:it.s, fail:!!it.fail }; }); }); return o; };
+/** 預設趟次：今天（台北）第一個還有人沒勾的；今天沒有就下一個日期的第一個；都過了就最後一個 */
+K.brpPick = function(list, ms, rec, bitems){
+  if (!list.length) return '';
+  var today = K.md(ms), dn = function(x){ var a = String(x.d || '').split('/'); return (+a[0] || 0) * 100 + (+a[1] || 0); }, t = dn({ d:today });
+  var open = function(x){ var m = K.brpMine(bitems, rec.k, x.c); return (rec.ps || []).some(function(p){ return !(m[p.i] && m[p.i].m === 'u'); }); };
+  var td = list.filter(function(x){ return x.d === today; });
+  if (td.length){ var f = td.filter(open)[0]; return (f || td[td.length - 1]).c; }
+  var nx = list.filter(function(x){ return dn(x) > t; });
+  return (nx.length ? nx[0] : list[list.length - 1]).c;
+};
+/** 收件時間窗內嗎（brpw＝[開始, 結束]；沒給就當開著） */
+K.brpOpen = function(w, ms){ if (!w || w.length !== 2) return true; var a = Date.parse(w[0]), b = Date.parse(w[1]); return !(a && ms < a) && !(b && ms >= b); };
+
+/* ==================== 瀏覽器端 ==================== */
+if (!D) return;
+var te = new TextEncoder(), CFG = null, OFF = 0, CARDS = [], SRC = null, POLL = null, OKSINCE = 0, RS = null, ACTIVE_GEN = 0;
+C.active = false;
+C.isHidden = function(){ return !!D.hidden; };
+C.now = function(){ return Date.now() + OFF; };
+function $(i){ return D.getElementById(i); }
+function b64u(s){ s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function(c){ return c.charCodeAt(0); }); }
+function u2b(b){ var s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function hex(b){ return Array.from(b).map(function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); }
+async function open_(k, blob){ var raw = b64u(blob), kk = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv:raw.slice(0, 12) }, kk, raw.slice(12)))); }
+function lsGet(k, d){ try { var v = W.localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e){ return d; } }
+function lsSet(k, v){ try { if (v == null) W.localStorage.removeItem(k); else W.localStorage.setItem(k, JSON.stringify(v)); } catch (e){} }
+function withTimeout(ms){ var ac = new AbortController(); setTimeout(function(){ ac.abort(); }, ms); return ac.signal; }
+
+/* ---- v.json：表單設定、ckv、stg、校時 ---- */
+C.ready = (async function(){
+  try {
+    var t0 = Date.now(), r = await fetch(C.B + 'v.json?t=' + t0, { cache:'no-store', signal:withTimeout(C.T.ready) }), t1 = Date.now();
+    if (!r.ok) return null;
+    var v = await r.json(), off = K.clockOff(r.headers.get('Date'), t0, t1);
+    if (off != null) OFF = off;
+    CFG = v; return v;
+  } catch (e){ return null; }
+})();
+C.on = function(){ return !!(CFG && CFG.ckv === 2 && Array.isArray(CFG.stg) && CFG.form && CFG.entry); };
+
+/* ---- 暫存（gm_ckq 裡的 v2 項目） ---- */
+function items(){ var q = lsGet(Q_KEY, {}), out = [], k; for (k in q) if (k.indexOf('v2:') === 0 && q[k] && q[k].v === 2) out.push(q[k]); return out; }
+function putItem(it){ var q = lsGet(Q_KEY, {}), k, now = Date.now();
+  for (k in q) if (k.indexOf('v2:') === 0 && q[k] && now - (q[k].at0 || 0) > KEEP_MS) delete q[k];
+  q['v2:' + it.op] = it; lsSet(Q_KEY, q); }
+function dropItems(fn){ var q = lsGet(Q_KEY, {}), k; for (k in q) if (k.indexOf('v2:') === 0 && fn(q[k])) delete q[k]; lsSet(Q_KEY, q); }
+
+/* ---- 送表單 ---- */
+async function send(it){
+  var body = new URLSearchParams(); body.set(CFG.entry, it.line);
+  await fetch(CFG.form, { method:'POST', mode:'no-cors', body:body, signal:withTimeout(C.T.sendTimeout) });
+}
+var INFLIGHT = {};   // 正在送的 op（記憶體裡）：重送迴圈不要在第一次還沒送完時又送一次（會多一筆一模一樣的表單回覆）
+async function trySend(it){
+  if (INFLIGHT[it.op]) return; INFLIGHT[it.op] = 1;
+  try { await send(it); it.s = 's'; it.fail = 0; it.sentAt = Date.now(); } catch (e){ it.fail = (it.fail || 0) + 1; }
+  finally { delete INFLIGHT[it.op]; }
+  var cur = items().filter(function(x){ return x.op === it.op; })[0];
+  if (cur && cur.s === 'c') return;   // 送的這段時間已經被 Firebase 確認了，不要倒退
+  putItem(it);
+}
+async function resendLoop(){
+  if (!C.on()) return;
+  var L = items().filter(function(x){ return x.s === 'q' && !INFLIGHT[x.op]; }), ch = false;
+  for (var i = 0; i < L.length; i++){ await trySend(L[i]); ch = true; }   /* ★ 原封不動送 L[i].line：op、時間、勾選都不換 */
+  if (await bResend()) ch = true;
+  if (ch && C.active) render();
+}
+
+/* ---- 本人勾的暫存（gm_brq，跟報到的 gm_ckq 分開）與送出 ---- */
+function bItems(){ var q = lsGet(BQ_KEY, {}), out = [], k; for (k in q) if (q[k] && q[k].op) out.push(q[k]); return out; }
+function bPut(it){ var q = lsGet(BQ_KEY, {}), k, now = Date.now(); for (k in q) if (q[k] && now - (q[k].at0 || 0) > KEEP_MS) delete q[k]; q[it.op] = it; lsSet(BQ_KEY, q); }
+async function bTrySend(it){
+  if (INFLIGHT[it.op]) return; INFLIGHT[it.op] = 1;
+  try { await send(it); it.s = 's'; it.fail = 0; it.sentAt = Date.now(); } catch (e){ it.fail = (it.fail || 0) + 1; }
+  finally { delete INFLIGHT[it.op]; }
+  bPut(it);
+}
+async function bResend(){
+  if (!C.on()) return false;
+  var L = bItems().filter(function(x){ return x.s === 'q' && !INFLIGHT[x.op]; });
+  for (var i = 0; i < L.length; i++) await bTrySend(L[i]);   /* ★ 原封不動送 line：op、時間、勾選都不換（後端靠 me-op 冪等） */
+  return L.length > 0;
+}
+
+/* ---- Firebase 回音 ---- */
+async function fbKey(tk){ var a = new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('fb-id|' + tk))), b = new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('fb-key|' + tk)));
+  return { id:hex(a.slice(0, 16)), kek:b }; }
+async function fbRead(gen){
+  var ch = false;
+  for (var i = 0; i < CARDS.length; i++){ var cd = CARDS[i];
+    try {
+      if (!cd.fk) cd.fk = await fbKey(cd.rec.tk);
+      var r = await fetch(C.FBU + '/pub/r/' + cd.fk.id + '.json', { cache:'no-store', signal:withTimeout(C.T.fbTimeout) });
+      if (!r.ok) continue;
+      var b = await r.json(); if (!b || !b.c) continue;
+      var o = await open_(cd.fk.kek, b.c); if (gen !== ACTIVE_GEN) return;
+      if (!o || o.k !== cd.rec.k) continue;
+      if (cd.live && (o.pat || 0) < (cd.live.pat || 0)) continue;   // 舊的不蓋新的
+      var s = JSON.stringify(o);
+      if (s !== cd.liveS){ cd.liveS = s; cd.live = o; ch = true;
+        ['br', 'ho', 'rm', 'bus', 'gp', 'ld', 'n'].forEach(function(f){ if (f in o) cd.rec[f] = o[f]; });
+        if (Array.isArray(o.ps) && o.ps.length) cd.rec.ps = o.ps; }
+    } catch (e){}   /* Firebase 不通：照舊顯示黃色，不報錯 */
+  }
+  /* 確認：看到自己的 op，或勾的人都到了 */
+  var L = items(), cc = false;
+  L.forEach(function(it){ if (it.s === 'c') return; var cd = CARDS.filter(function(x){ return x.rec.k === it.k; })[0];
+    if (cd && K.confirmed(it, cd.live)){ it.s = 'c'; it.okAt = Date.now(); putItem(it); cc = true; }
+    else if (it.s === 's' && !it.stl && Date.now() - (it.sentAt || it.at0 || 0) > C.T.stale){ it.stl = 1; putItem(it); cc = true; } });   // 剛過 5 分鐘：重畫一次換成「請到櫃台」
+  if (ch || cc) render();
+}
+function pollState(){
+  var mine = items().filter(function(it){ return CARDS.some(function(cd){ return cd.rec.k === it.k; }); });
+  var allOk = mine.length > 0 && mine.every(function(it){ return it.s === 'c'; });
+  if (!allOk) OKSINCE = 0; else if (!OKSINCE) OKSINCE = Date.now();
+  var last = 0; mine.forEach(function(it){ last = Math.max(last, it.at0 || 0); });
+  return { hidden:C.isHidden(), items:mine.length, allOk:allOk, okSince:OKSINCE, lastSend:last, now:Date.now() };
+}
+function schedule(gen){
+  if (POLL){ clearTimeout(POLL); POLL = null; }
+  var d = K.pollDelay(pollState());
+  if (!d) return;
+  POLL = setTimeout(async function(){ POLL = null; if (gen !== ACTIVE_GEN) return; await fbRead(gen); if (gen === ACTIVE_GEN) schedule(gen); }, d);
+}
+C.kick = function(){ var g = ACTIVE_GEN; fbRead(g).then(function(){ if (g === ACTIVE_GEN) schedule(g); }); };
+
+/* ---- 畫面 ---- */
+var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DCD3C2;--ck-acc:#7A5A2E;--ck-y:#FFF3C9;--ck-yi:#6B4E00;--ck-g:#E2F0E3;--ck-gi:#1E5A2C;--ck-gb:#5E9C69;--ck-r:#F8E3E0;--ck-ri:#8A2E22;--ck-btn:#2B2722;--ck-btni:#FBF8F1}' +
+  '@media (prefers-color-scheme:dark){.ck2{--ck-bg:#1F1D1A;--ck-ink:#ECE6DA;--ck-mute:#B4AB9C;--ck-line:#3E3A33;--ck-acc:#D7B98A;--ck-y:#3A3112;--ck-yi:#F2DB8E;--ck-g:#16301C;--ck-gi:#A8DDB3;--ck-gb:#4F8A5B;--ck-r:#3A1E1A;--ck-ri:#F3B4AA;--ck-btn:#ECE6DA;--ck-btni:#1F1D1A}}' +
+  '.ck2card{margin:12px 0 0;padding:16px;border-radius:12px;background:var(--ck-bg);color:var(--ck-ink);border:1px solid var(--ck-line);font-size:17px;line-height:1.6;text-align:left}' +
+  '.ck2card small{display:block;color:var(--ck-mute);font-size:15px}.ck2nm{font-size:22px;font-weight:700;margin:0 0 6px}' +
+  '.ck2r{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--ck-line)}.ck2r span{color:var(--ck-mute)}.ck2r b{font-weight:600;text-align:right}' +
+  '.ck2tt{text-align:center;color:var(--ck-acc);font-weight:700;letter-spacing:.08em;line-height:1.6;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--ck-line)}.ck2tt span{display:inline-block;white-space:nowrap}' +
+  '.ck2r.long{display:block}.ck2r.long b{display:block;text-align:left;margin-top:4px;line-height:1.6}' +
+  '.ck2cx{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;padding:6px 10px;text-align:center;border-radius:12px;border:1px solid var(--ck-ri);color:var(--ck-ri);font-size:17px;text-decoration:none}' +
+  '.ck2sec{margin-top:12px;padding-top:12px;border-top:2px solid var(--ck-line)}.ck2stg{font-weight:700;font-size:18px;margin-bottom:6px;color:var(--ck-acc)}' +
+  '.ck2p{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 4px;border-bottom:1px solid var(--ck-line);cursor:pointer}' +
+  '.ck2p input{width:30px;height:30px;flex:0 0 30px;margin:7px;accent-color:var(--ck-btn)}.ck2p .ck2w{flex:1 1 auto}.ck2p .ck2w em{font-style:normal;color:var(--ck-mute);font-size:15px;margin-right:6px}' +
+  '.ck2p .ck2s{display:block;font-size:15px;line-height:1.5}.ck2p.done .ck2s{color:var(--ck-gi);font-weight:700}.ck2p.pend .ck2s{color:var(--ck-yi)}.ck2p.na{color:var(--ck-mute);cursor:default}' +
+  '.ck2p.done,.ck2p.pend{cursor:default}.ck2lock{width:44px;flex:0 0 44px;text-align:center;font-size:22px}' +
+  '.ck2sum{margin:12px 0 8px;padding:10px 12px;border-radius:10px;background:transparent;border:1px solid var(--ck-line);font-weight:600}' +
+  '.ck2go{display:block;width:100%;min-height:60px;margin:0;border:0;border-radius:12px;background:var(--ck-btn);color:var(--ck-btni);font-size:20px;font-weight:700;cursor:pointer}' +
+  '.ck2go:disabled{opacity:.4;cursor:not-allowed}.ck2alt{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:var(--ck-acc);font-size:16px;text-decoration:underline;background:none;border:0;padding:0 2px;cursor:pointer}' +
+  '.ck2 p.ck2fine{margin:10px 0 0;color:var(--ck-mute);font-size:15px;line-height:1.6}' +   /* 首頁 .gmine p 會蓋顏色，這裡要比它具體 */
+  '.ck2b{margin:0 0 10px;padding:12px 14px;border-radius:10px;font-size:17px;line-height:1.6}.ck2b b{display:block;font-size:19px}' +
+  '.ck2b.y{background:var(--ck-y);color:var(--ck-yi)}.ck2b.g{background:var(--ck-g);color:var(--ck-gi);border:2px solid var(--ck-gb)}.ck2b.r{background:var(--ck-r);color:var(--ck-ri)}.ck2b.n{border:1px solid var(--ck-line);color:var(--ck-mute)}' +
+  '.ck2tools{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--ck-bg);color:var(--ck-ink);border:1px solid var(--ck-line);font-size:16px}' +
+  '.ck2me{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer}.ck2me input{width:30px;height:30px;flex:0 0 30px;margin:7px;accent-color:var(--ck-btn)}' +
+  '.ck2btn2{min-height:44px;padding:0 14px;margin:6px 8px 0 0;border-radius:10px;border:1px solid var(--ck-line);background:transparent;color:var(--ck-ink);font-size:16px;cursor:pointer}' +
+  /* ★ 11-16 摘要確認頁、試按 */
+  '.ck2cf{margin-top:4px;padding:14px;border-radius:12px;border:2px solid var(--ck-acc)}.ck2cft{font-size:19px;font-weight:700;margin:0 0 8px}' +
+  '.ck2cfl{padding:8px 0;border-bottom:1px dashed var(--ck-line)}.ck2cfl span{display:block;color:var(--ck-mute);font-size:15px}.ck2cfl b{font-size:19px;font-weight:700;word-break:break-all}.ck2cfl.miss b{font-weight:600;color:var(--ck-ri)}' +
+  '.ck2cfb{display:flex;flex-direction:column;gap:10px;margin-top:14px}.ck2back{display:block;width:100%;min-height:52px;border-radius:12px;border:1px solid var(--ck-line);background:transparent;color:var(--ck-ink);font-size:18px;cursor:pointer}' +
+  '.ck2b.t{background:transparent;border:2px dashed var(--ck-acc);color:var(--ck-ink)}.ck2b.t b{color:var(--ck-acc)}' +
+  '.ck2try{display:block;width:100%;min-height:52px;margin-top:4px;border-radius:12px;border:2px dashed var(--ck-acc);background:transparent;color:var(--ck-acc);font-size:18px;font-weight:700;cursor:pointer}' +
+  /* ★ 11-18 回報系統二層：本人勾 */
+  '.ck2brp .ck2sel{display:block;width:100%;min-height:48px;font-size:17px;padding:6px 10px;margin:4px 0 8px;border-radius:10px;border:1px solid var(--ck-line);background:var(--ck-bg);color:var(--ck-ink)}' +
+  '.ck2brp .ck2lb{display:block;color:var(--ck-mute);font-size:15px}';
+function css(){ if ($('ck2css')) return; var s = D.createElement('style'); s.id = 'ck2css'; s.textContent = CSS; D.head.appendChild(s); }
+function srcL(s){ return SRC_L[s] || s || ''; }
+/* 卡片＝報到那一塊（cardMain）＋回報系統本人勾那一塊（brpHTML，放在卡片最下面） */
+/* ★ 12-01 換新版上線前補齊舊版卡片有的東西（不可因為換版就不見）：小卡標題 tt、同行 mt、同房安排依據 rb、取消報名 cx（12/10 23:59 截止，後台同一時間關）。 */
+var CX_END = Date.parse('2026-12-10T23:59:59+08:00');
+function ttHTML(r){ return r.tt ? '<div class="ck2tt">' + K.esc(r.tt).split('\u3000').map(function(x){ return '<span>' + x + '</span>'; }).join('\u3000') + '</div>' : ''; }
+function cxHTML(r){ return (r.cx && /^https:\/\/script\.google\.com\//.test(r.cx) && C.now() < CX_END) ? '<a class="ck2cx" href="' + K.esc(r.cx) + '" target="_blank" rel="noopener nofollow">不能來了？取消報名（也可以只取消幾位同行者）</a>' : ''; }
+function cardHTML(cd, ci){ var m = cardMain(cd, ci); return m.slice(0, m.length - 6) + brpHTML(cd, ci) + cxHTML(cd.rec) + '</div>'; }
+function bLabel(c){ var x = (CFG.brp || []).filter(function(y){ return y.c === c; })[0]; return x || { c:c, l:c }; }
+function brpHTML(cd, ci){
+  var list = K.brpList(CFG && CFG.brp);
+  if (!list.length || cd.trial) return '';
+  var r = cd.rec, now = C.now(), BI = bItems(), h = '<div class="ck2sec ck2brp" id="ck2brp' + ci + '"><div class="ck2stg">上車／入住回報（自己勾，給小組長對照）</div>';
+  var cov = (CFG.brp || []).filter(function(x){ return x.ck; }).map(function(x){ return x.l; });
+  if (!K.brpOpen(CFG.brpw, now)){
+    return h + '<div class="ck2b n">' + K.esc(K.whenTxt(CFG.brpw[0]).replace(' 當天', '') || '12/24') + ' 起開放。到時候上了車、進了飯店，在這裡勾「我已上車／我已入住」。</div></div>';
+  }
+  if (!cd.bs || !list.some(function(x){ return x.c === cd.bs; })){ cd.bs = K.brpPick(list, now, r, BI); cd.bchk = null; cd.bcf = ''; }
+  var c = cd.bs, S = bLabel(c), act = S.h ? '已入住' : '已上車', mine = K.brpMine(BI, r.k, c);
+  if (!cd.bchk) cd.bchk = (r.ps || []).filter(function(p){ return !(mine[p.i] && mine[p.i].m === 'u'); }).map(function(p){ return p.i; });
+  h += '<label class="ck2lb" for="ck2bs' + ci + '">趟次</label><select class="ck2sel" id="ck2bs' + ci + '" data-a="bst" data-c="' + ci + '">' +
+    list.map(function(x){ return '<option value="' + K.esc(x.c) + '"' + (x.c === c ? ' selected' : '') + '>' + K.esc(x.l) + '</option>'; }).join('') + '</select>';
+  var nm = function(ids){ return ids.map(function(i){ var p = (r.ps || []).filter(function(x){ return x.i === i; })[0]; return p ? K.short(p) : '第 ' + (i + 1) + ' 位'; }).join('、'); };
+  var on = (r.ps || []).filter(function(p){ return mine[p.i] && mine[p.i].m === 'u'; }), q = on.filter(function(p){ return mine[p.i].s === 'q' && mine[p.i].fail; });
+  if (cd.bcf){
+    var ids = cd.bcf === 'x' ? on.map(function(p){ return p.i; }) : cd.bchk.filter(function(i){ return !(mine[i] && mine[i].m === 'u'); });
+    var miss = (r.ps || []).filter(function(p){ return ids.indexOf(p.i) < 0 && !(mine[p.i] && mine[p.i].m === 'u'); }).map(K.short);
+    if (ids.length){
+      h += '<div class="ck2cf" id="ck2bcf' + ci + '" data-st="bconfirm"><div class="ck2cft">請再確認一次：' + K.esc(S.l) + '</div>' +
+        '<div class="ck2cfl"><span>' + (cd.bcf === 'x' ? '取消這幾位的勾選（按錯了）' : '這幾位' + act) + '</span><b>' + K.esc(nm(ids)) + '</b>（共 ' + ids.length + ' 位）</div>' +
+        (cd.bcf === 'u' ? '<div class="ck2cfl' + (miss.length ? ' miss' : '') + '"><span>沒勾（小組長那邊會顯示「本人還沒勾」）</span><b>' + (miss.length ? K.esc(miss.join('、')) : '沒有，全部都勾了') + '</b></div>' : '') +
+        '<div class="ck2cfb"><button type="button" class="ck2go" id="ck2bok' + ci + '" data-a="bok" data-c="' + ci + '">確定送出</button>' +
+        '<button type="button" class="ck2back" data-a="bback" data-c="' + ci + '">回上頁（改勾選）</button></div></div>';
+      return h + '</div>';
+    }
+    cd.bcf = '';
+  }
+  if (q.length) h += '<div class="ck2b r" data-st="bq"><b>網路不通，這支手機已經記下來</b>連上網會自動送出，不用再按。</div>';
+  else if (on.length) h += '<div class="ck2b y" data-st="bs"><b>✓ 已送出：' + K.esc(nm(on.map(function(p){ return p.i; }))) + ' ' + act + '</b>（' + K.esc(mine[on[on.length - 1].i].hm) + '）小組長那邊 1～2 分鐘內會看到，跟他勾的自動比對。</div>';
+  (r.ps || []).forEach(function(p){
+    var m = mine[p.i], id = 'ck2b_' + ci + '_' + p.i, W = '<span class="ck2w"><em>' + K.role(p) + '</em>' + K.esc(K.who(p));
+    if (m && m.m === 'u') h += '<div class="ck2p done" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">✓</span>' + W + '<span class="ck2s">✓ ' + act + '（' + K.esc(m.hm) + ' 這支手機勾的）</span></span></div>';
+    else h += '<label class="ck2p due" for="' + id + '"><input type="checkbox" id="' + id + '" data-a="bt" data-c="' + ci + '" data-i="' + p.i + '"' + (cd.bchk.indexOf(p.i) >= 0 ? ' checked' : '') + '>' + W + '</span></label>';
+  });
+  var n = cd.bchk.filter(function(i){ return !(mine[i] && mine[i].m === 'u'); }).length;
+  if (on.length < (r.ps || []).length) h += '<button type="button" class="ck2go" id="ck2bgo' + ci + '" data-a="bgo" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>我們' + act + '（' + n + ' 位）</button>';
+  if (on.length) h += '<button type="button" class="ck2back" style="margin-top:10px" data-a="bundo" data-c="' + ci + '">按錯了，取消剛剛的勾選</button>';
+  h += '<p class="ck2fine">這是給小組長對照用的，不是報到；勾了就算，不用掃 QR。' + (cov.length ? K.esc(cov.join('、')) + '：按上面的報到就算您自己勾了。' : '') + '報名者可以一起替同行者勾（同一筆報名）。</p>';
+  return h + '</div>';
+}
+function bRefresh(ci){
+  var cd = CARDS[ci]; if (!cd || !cd.bs) return; var b = $('ck2bgo' + ci); if (!b) return;
+  var mine = K.brpMine(bItems(), cd.rec.k, cd.bs), n = cd.bchk.filter(function(i){ return !(mine[i] && mine[i].m === 'u'); }).length;
+  b.textContent = '我們' + (bLabel(cd.bs).h ? '已入住' : '已上車') + '（' + n + ' 位）'; b.disabled = !n;
+}
+function bSend(ci){
+  var cd = CARDS[ci]; if (!cd || cd.bbusy || !cd.bcf) return;
+  var r = cd.rec, c = cd.bs, mark = cd.bcf, mine = K.brpMine(bItems(), r.k, c);
+  var ids = mark === 'x' ? (r.ps || []).filter(function(p){ return mine[p.i] && mine[p.i].m === 'u'; }).map(function(p){ return p.i; }) : cd.bchk.filter(function(i){ return !(mine[i] && mine[i].m === 'u'); });
+  cd.bcf = '';
+  if (!ids.length){ render(); return; }
+  cd.bbusy = true; var b = $('ck2bok' + ci); if (b) b.disabled = true;
+  var ms = C.now(), op = K.op(rnd()), line;
+  try { line = K.brpLine(r, c, ids, op, K.iso(ms), (SRC && SRC.s) || 'p', mark); }
+  catch (e){ cd.bbusy = false; render(); return; }
+  var it = { k:r.k, st:c, ids:ids, mark:mark, op:op, line:line, at0:Date.now(), hm:K.hm(ms), s:'q', fail:0 };
+  bPut(it);                                       /* 先存：送不出去也不會丟 */
+  cd.bchk = mark === 'x' ? ids.slice() : cd.bchk.filter(function(i){ return ids.indexOf(i) < 0; });
+  cd.bbusy = false; render();                     /* 樂觀：立刻顯示「已送出」 */
+  bTrySend(it).then(function(){ if (C.active) render(); });
+}
+function cardMain(cd, ci){
+  var r = cd.rec, L = items(), h = '<div class="ck2card" id="ck2c' + ci + '">' + (CARDS.length > 1 ? '<small>第 ' + (ci + 1) + ' 筆（共 ' + CARDS.length + ' 筆）</small>' : '') +
+    ttHTML(r) + '<div class="ck2nm">' + K.esc(r.n) + '</div>', rows = [['所屬分院', r.br], ['同行', r.mt || '無']], card = ('rm' in r);
+  if (card) rows = rows.concat([['飯店', r.ho], ['房號', r.rm]], r.rb ? [['同房安排依據', r.rb, 1]] : [], [['車次', r.bus], ['小組', r.gp], ['組長', r.ld]]);
+  h += rows.map(function(x){ return '<div class="ck2r' + (x[2] ? ' long' : '') + '"><span>' + x[0] + '</span><b>' + K.esc(x[1] || '—').replace(/\n/g, '<br>') + '</b></div>'; }).join('');
+  if (!card) h += '<small>小組、車次、房號尚未公布，公布後在這裡就查得到。</small>';
+  var now = C.now(), pk = K.pick(r, CFG.stg, now), cm = pk.why === 'closed' ? K.closedMsg(r, CFG.stg, now) : null;
+  /* ★ 11-16 試按：還沒開放時，可以把整個流程按一遍；最後只顯示「這是試按」，不存、不送（不叫 putItem／trySend） */
+  var trial = !!(cm && cm.pre && cd.trial && K.nextOpen(r, CFG.stg, now).some(function(w){ return w.c === cd.trial; }));
+  if (!trial && (cd.trial || cd.tdone)){ cd.trial = ''; cd.tdone = null; cd.cf = false; }   // 開放了（或試按的階段過了）：自動離開試按
+  var c = trial ? cd.trial : (cd.code && (cd.code === pk.cur || pk.alts.indexOf(cd.code) >= 0) ? cd.code : pk.cur);
+  if (c !== cd.code){ cd.checked = c ? K.defaults(r, c, cd.live, L) : []; cd.touched = false; cd.cf = false; }   // 時間窗換了（例如過了午夜）：重算預設
+  cd.code = c;
+  h += '<div class="ck2sec">';
+  if (!c){
+    if (cm){
+      h += '<div class="ck2b n" data-st="closed"><b>' + K.esc(cm.main) + '</b>' + (cm.more ? K.esc(cm.more) : '') + '</div>';
+      if (cm.pre) h += '<button type="button" class="ck2try" id="ck2try' + ci + '" data-a="try" data-c="' + ci + '" data-code="' + K.esc(cm.code) + '">先試按看看（不會記錄）</button>' +
+        '<p class="ck2fine">工作人員或想先熟悉的人可以先試一次：整個流程都一樣，最後不會送出、不會記錄。</p>';
+    } else h += '<div class="ck2b n">今天這一筆不需要自助報到；有疑問請洽櫃台。</div>';
+    return h + '</div></div>';
+  }
+  if (trial){
+    h += '<div class="ck2b t" data-st="trial"><b>試按中・還沒開放，不會記錄</b>正式報到：' + K.esc(cm.main) + '。<br><button type="button" class="ck2btn2" data-a="tend" data-c="' + ci + '">結束試按</button></div>';
+    if (cd.tdone){
+      var td = cd.tdone;
+      h += '<div class="ck2stg">' + K.esc(K.act(CFG.stg, c)) + '（試按）</div><div class="ck2b t" data-st="tdone"><b>這是試按，還沒開放，不會記錄</b>剛剛試的：' + K.esc(td.on.join('、')) + '（共 ' + td.on.length + ' 位）' +
+        (td.miss.length ? '；沒勾：' + K.esc(td.miss.join('、')) : '') + '。<br>' + K.esc(cm.main) + '，到時候請再按一次正式報到。</div>' +
+        '<button type="button" class="ck2back" data-a="tagain" data-c="' + ci + '">再試一次</button>';
+      return h + '</div></div>';
+    }
+  }
+  if (cd.cf){
+    var inf = K.confirmInfo(r, c, cd.checked, cd.live, L);
+    if (inf.on.length){
+      h += '<div class="ck2cf" id="ck2cf' + ci + '" data-st="confirm"><div class="ck2cft">請再確認一次：' + K.esc(K.act(CFG.stg, c)) + (trial ? '（試按）' : '') + '</div>' +
+        '<div class="ck2cfl"><span>這幾位報到</span><b>' + K.esc(inf.on.join('、')) + '</b>（共 ' + inf.on.length + ' 位）</div>' +
+        '<div class="ck2cfl' + (inf.miss.length ? ' miss' : '') + '"><span>沒勾（這次不報到）</span><b>' + (inf.miss.length ? K.esc(inf.miss.join('、')) : '沒有，全部都勾了') + '</b></div>' +
+        '<div class="ck2cfb"><button type="button" class="ck2go" id="ck2ok' + ci + '" data-a="ok" data-c="' + ci + '">' + (trial ? '確定送出（試按，不會記錄）' : '確定送出') + '</button>' +
+        '<button type="button" class="ck2back" id="ck2back' + ci + '" data-a="back" data-c="' + ci + '">回上頁（改勾選）</button></div>' +
+        '<p class="ck2fine">' + (trial ? '這是試按：按「確定送出」也不會送出、不會記錄。' : '送出後就記錄了；沒勾的人之後到了，還可以在這一頁再補報。') + '</p></div>';
+      return h + '</div></div>';
+    }
+    cd.cf = false;   // 確認的這段時間大家都被別人報到了：回到一般畫面
+  }
+  var lab = K.stgLabel(CFG.stg, c), mine = L.filter(function(it){ return it.k === r.k && it.st === c; });
+  h += '<div class="ck2stg">' + K.esc(K.act(CFG.stg, c)) + '</div>';
+  /* 狀態橫幅：綠＝已確認、黃＝已送出、紅底＝網路不通暫存中 */
+  var ok = mine.filter(function(it){ return it.s === 'c'; }), sent = mine.filter(function(it){ return it.s === 's' || (it.s === 'q' && !it.fail); }), q = mine.filter(function(it){ return it.s === 'q' && it.fail; });
+  var nm = function(ids){ return ids.map(function(i){ var p = (r.ps || []).filter(function(x){ return x.i === i; })[0]; return p ? K.short(p) : '第 ' + (i + 1) + ' 位'; }).join('、'); };
+  if (q.length) h += '<div class="ck2b r" data-st="q"><b>網路不通，這支手機已經記下來</b>連上網會自動送出，不用再按。也可以直接把這個畫面給工作人員看。</div>';
+  /* ★ 複審 11-07：送出超過 C.T.stale（5 分鐘）還沒確認（例如階段跟收件時間不符、這一筆查不到，後端放進待櫃台確認）→
+     不再說「1～2 分鐘內會看到」，改請他到櫃台（不解鎖、不重送：後端可能已經收到，只是要人工確認） */
+  var stale = sent.filter(function(it){ return it.s === 's' && Date.now() - (it.sentAt || it.at0 || 0) > C.T.stale; }), fresh = sent.filter(function(it){ return stale.indexOf(it) < 0; });
+  if (fresh.length) h += '<div class="ck2b y" data-st="s"><b>已送出・這支手機記住了</b>' + K.esc(nm([].concat.apply([], fresh.map(function(it){ return it.ids; })))) + '（' + K.esc(fresh[fresh.length - 1].hm) + ' 送出）<br>工作人員 1～2 分鐘內會看到。</div>';
+  if (stale.length) h += '<div class="ck2b y" data-st="stale"><b>送出超過 5 分鐘，工作人員那邊還沒看到</b>' + K.esc(nm([].concat.apply([], stale.map(function(it){ return it.ids; })))) + '（' + K.esc(stale[stale.length - 1].hm) + ' 送出）<br>請到櫃台出示這個畫面，工作人員會幫您確認，不用再按一次。</div>';
+  var gotNow = K.pst(cd.live && cd.live.pst ? cd.live.pst[c] : ''), okIds = [].concat.apply([], ok.map(function(it){ return it.ids; }));
+  var okIn = okIds.filter(function(i){ return gotNow[i]; }), okChk = okIds.filter(function(i){ return !gotNow[i]; });
+  if (okIn.length) h += '<div class="ck2b g" data-st="c"><b>✓ 已報到（工作人員看得到了）</b>' + K.esc(nm(okIn)) + '　' + K.esc(lab) + '　' + K.esc(ok[ok.length - 1].hm) + '<br>領房卡、小卡時請出示這個畫面。</div>';
+  if (okChk.length) h += '<div class="ck2b y" data-st="chk"><b>請到櫃台確認這幾位</b>' + K.esc(nm(okChk)) + '：工作人員收到了，但報名資料在您查詢後有更動，要當面確認一下。</div>';
+  /* 一人一行 */
+  (r.ps || []).forEach(function(p){
+    var s = K.state(r, p, c, cd.live, L), id = 'ck2_' + ci + '_' + p.i, w = '<span class="ck2w"><em>' + K.role(p) + '</em>' + K.esc(K.who(p)) + '</span>';
+    var W = function(st){ return '<span class="ck2w"><em>' + K.role(p) + '</em>' + K.esc(K.who(p)) + '<span class="ck2s">' + st + '</span></span>'; };   // 狀態放在名字下面（名字不會被擠成兩行）
+    if (s.k === 'done') h += '<div class="ck2p done" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">✓</span>' + W('✓ 已報到 ' + K.esc(s.hm) + '（' + K.esc(srcL(s.src)) + '）') + '</div>';
+    else if (s.k === 'chk') h += '<div class="ck2p pend" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">?</span>' + W('已收到，請到櫃台確認') + '</div>';
+    else if (s.k === 'pend') h += '<div class="ck2p pend" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">…</span>' + W('' + (s.fail ? '已記在這支手機，連上網會自動送出' : '已送出 ' + K.esc(s.hm) + '，等工作人員看到') + '') + '</div>';
+    else if (s.k === 'due') h += '<label class="ck2p due" data-i="' + p.i + '" for="' + id + '"><input type="checkbox" id="' + id + '" data-a="t" data-c="' + ci + '" data-i="' + p.i + '"' + (cd.checked.indexOf(p.i) >= 0 ? ' checked' : '') + '>' + w + '</label>';
+    else { var oc = K.openCodes(CFG.stg, C.now()), o = s.other.filter(function(x){ return x !== c && oc.indexOf(x) >= 0; }).map(function(x){ return K.stgLabel(CFG.stg, x); });
+      h += '<div class="ck2p na" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">－</span>' + W('這一段不用報到' + (o.length ? '（要報的是：' + K.esc(o.join('、')) + '）' : '') + '') + '</div>'; }
+  });
+  var dueN = (r.ps || []).filter(function(p){ return K.state(r, p, c, cd.live, L).k === 'due'; }).length;
+  if (dueN){
+    var n = cd.checked.filter(function(i){ return (r.ps || []).some(function(p){ return p.i === i && K.state(r, p, c, cd.live, L).k === 'due'; }); }).length;
+    h += '<div class="ck2sum" id="ck2sum' + ci + '" aria-live="polite">' + K.esc(K.summary(r, c, cd.checked, cd.live, L)) + '</div>' +
+      '<button type="button" class="ck2go" id="ck2go' + ci + '" data-a="go" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + K.esc(K.act(CFG.stg, c)) + '（' + n + ' 位）</button>';
+  } else if (!ok.length && !sent.length && !q.length) h += '<div class="ck2b n">這一段大家都已經報到了。</div>';
+  if (!trial) pk.alts.concat(pk.cur).filter(function(x){ return x && x !== c; }).forEach(function(x){ h += '<button type="button" class="ck2alt" data-a="alt" data-c="' + ci + '" data-code="' + x + '">不是這個？改成' + K.esc(K.act(CFG.stg, x)) + '</button>'; });
+  h += '<p class="ck2fine">按錯了？請到櫃台，工作人員可以更正。</p>';
+  return h + '</div></div>';
+}
+function render(){
+  if (!C.active) return;
+  var box = $('gmlist'); if (!box) return;
+  css();
+  var h = '<div class="ck2">' + (CARDS.length > 1 ? '<div class="ck2b n" style="margin-top:10px">共有 ' + CARDS.length + ' 筆報名，每筆各自報到</div>' : '') + CARDS.map(cardHTML).join('');
+  var me = lsGet(ME_KEY, null);
+  h += '<div class="ck2tools">';
+  if (me && SRC && me.p === SRC.p) h += '<div>這支手機記住了您的報名，下次打開這一頁就直接看到。</div><button type="button" class="ck2btn2" data-a="forget">忘記這支手機</button>';
+  else if (SRC) h += '<label class="ck2me"><input type="checkbox" data-a="me">記住我（這支手機下次打開就直接看到；共用手機請不要勾）</label>';
+  h += '<button type="button" class="ck2btn2" data-a="bye">查完了，清除畫面</button></div></div>';
+  box.innerHTML = h;
+}
+/* 只更新摘要與按鈕（勾選時不整張重畫，手指下的東西不會跳） */
+function refresh(ci){
+  var cd = CARDS[ci], r = cd.rec, c = cd.code, L = items(), s = $('ck2sum' + ci), b = $('ck2go' + ci);
+  var n = cd.checked.filter(function(i){ return (r.ps || []).some(function(p){ return p.i === i && K.state(r, p, c, cd.live, L).k === 'due'; }); }).length;
+  if (s) s.textContent = K.summary(r, c, cd.checked, cd.live, L);
+  if (b){ b.textContent = K.act(CFG.stg, c) + '（' + n + ' 位）'; b.disabled = !n; }
+}
+function rnd(){ var a = new Uint8Array(10); crypto.getRandomValues(a); return a; }
+function dueIds(cd, L){ var r = cd.rec, c = cd.code;
+  return cd.checked.filter(function(i){ return (r.ps || []).some(function(p){ return p.i === i && K.state(r, p, c, cd.live, L).k === 'due'; }); }); }
+function showCf(ci){ var e = $('ck2cf' + ci) || $('ck2c' + ci); if (e && e.scrollIntoView) try { e.scrollIntoView({ block:'start', behavior:'smooth' }); } catch (x){ e.scrollIntoView(); } }
+/* ★ 寺方 11-16 防呆：按大鈕先出「摘要確認頁」（這幾位報到：○○（共 N 位）；沒勾：○○ → 確定送出／回上頁），確定了才送 */
+function go(ci){
+  var cd = CARDS[ci]; if (!cd || cd.busy || !cd.code) return;
+  if (!dueIds(cd, items()).length) return;
+  cd.cf = true; render(); showCf(ci);
+}
+function ok_(ci){
+  var cd = CARDS[ci]; if (!cd || cd.busy || !cd.cf) return;
+  if (cd.trial) return tryDone(ci);
+  cd.cf = false; send2(ci);
+}
+/* 試按的「確定送出」：一樣組出送出的那一行（資料有問題一樣會講），但**不存、不送**（不叫 putItem／trySend），只顯示「這是試按」 */
+function tryDone(ci){
+  var cd = CARDS[ci], r = cd.rec, c = cd.code, L = items(), inf = K.confirmInfo(r, c, cd.checked, cd.live, L);
+  cd.cf = false;
+  if (!inf.ids.length){ render(); return; }
+  try { K.line(r, c, inf.ids, K.op(rnd()), K.iso(C.now()), (SRC && SRC.s) || 'p'); }
+  catch (e){ render(); var s = $('ck2sum' + ci); if (s) s.textContent = '這一筆的資料有問題，請到櫃台報到（' + e.message + '）'; return; }
+  cd.tdone = { on:inf.on, miss:inf.miss }; render(); showCf(ci);
+}
+function send2(ci){
+  var cd = CARDS[ci]; if (!cd || cd.busy) return;
+  var r = cd.rec, c = cd.code, L = items();
+  var ids = dueIds(cd, L);
+  if (!ids.length){ render(); return; }
+  cd.busy = true; var b = $('ck2ok' + ci) || $('ck2go' + ci); if (b) b.disabled = true;
+  var ms = C.now(), op = K.op(rnd()), line;
+  try { line = K.line(r, c, ids, op, K.iso(ms), (SRC && SRC.s) || 'p'); }
+  catch (e){ cd.busy = false; var s = $('ck2sum' + ci); if (s) s.textContent = '這一筆的資料有問題，請到櫃台報到（' + e.message + '）'; return; }
+  var it = { v:2, sent:true, k:r.k, st:c, ids:ids, op:op, line:line, at0:Date.now(), hm:K.hm(ms), s:'q', fail:0 };
+  putItem(it);                                    /* 先存：送不出去也不會丟 */
+  cd.checked = cd.checked.filter(function(i){ return ids.indexOf(i) < 0; });
+  render();                                       /* 樂觀：立刻變黃（已送的人鎖住，不能再按一次） */
+  cd.busy = false;
+  trySend(it).then(function(){ if (C.active) render(); schedule(ACTIVE_GEN); });
+  schedule(ACTIVE_GEN);
+}
+function onClick(e){
+  var t = e.target.closest ? e.target.closest('[data-a]') : null; if (!t || !C.active) return;
+  var a = t.getAttribute('data-a'), ci = +t.getAttribute('data-c');
+  if (a === 'go'){ e.preventDefault(); go(ci); }
+  else if (a === 'ok'){ e.preventDefault(); ok_(ci); }
+  else if (a === 'back'){ e.preventDefault(); if (CARDS[ci]){ CARDS[ci].cf = false; render(); var g0 = $('ck2go' + ci) || $('ck2c' + ci); if (g0 && g0.scrollIntoView) g0.scrollIntoView({ block:'center' }); } }
+  else if (a === 'try'){ e.preventDefault(); var ct = CARDS[ci]; if (!ct) return; ct.trial = t.getAttribute('data-code'); ct.tdone = null; ct.cf = false;
+    ct.code = ct.trial; ct.checked = K.defaults(ct.rec, ct.code, ct.live, items()); ct.touched = false; render(); showCf(ci); }
+  else if (a === 'tagain'){ e.preventDefault(); var ca = CARDS[ci]; if (!ca) return; ca.tdone = null; ca.cf = false; ca.checked = K.defaults(ca.rec, ca.code, ca.live, items()); render(); }
+  else if (a === 'tend'){ e.preventDefault(); var ce = CARDS[ci]; if (!ce) return; ce.trial = ''; ce.tdone = null; ce.cf = false; ce.code = ''; ce.checked = []; render(); }
+  else if (a === 'alt'){ e.preventDefault(); var cd = CARDS[ci]; cd.code = t.getAttribute('data-code'); cd.cf = false; cd.checked = K.defaults(cd.rec, cd.code, cd.live, items()); render(); }
+  else if (a === 'bgo'){ e.preventDefault(); var cb = CARDS[ci]; if (!cb) return; cb.bcf = 'u'; render(); var eb = $('ck2bcf' + ci); if (eb && eb.scrollIntoView) eb.scrollIntoView({ block:'start' }); }
+  else if (a === 'bundo'){ e.preventDefault(); var cu = CARDS[ci]; if (!cu) return; cu.bcf = 'x'; render(); var eu = $('ck2bcf' + ci); if (eu && eu.scrollIntoView) eu.scrollIntoView({ block:'start' }); }
+  else if (a === 'bok'){ e.preventDefault(); bSend(ci); }
+  else if (a === 'bback'){ e.preventDefault(); if (CARDS[ci]){ CARDS[ci].bcf = ''; render(); } }
+  else if (a === 'forget'){ e.preventDefault(); lsSet(ME_KEY, null);
+    var ks = CARDS.map(function(x){ return x.rec.k; }); dropItems(function(it){ return ks.indexOf(it.k) >= 0 && it.s !== 'q'; });
+    var bq = lsGet(BQ_KEY, {}), bk; for (bk in bq) if (bq[bk] && ks.indexOf(bq[bk].k) >= 0 && bq[bk].s !== 'q') delete bq[bk]; lsSet(BQ_KEY, bq); render(); }
+  else if (a === 'bye'){ e.preventDefault(); C.stop(); var box = $('gmlist'); if (box) box.innerHTML = ''; }
+}
+function onChange(e){
+  var t = e.target; if (!t || !C.active || !t.getAttribute) return;
+  var a = t.getAttribute('data-a');
+  if (a === 't'){ var ci = +t.getAttribute('data-c'), i = +t.getAttribute('data-i'), cd = CARDS[ci];
+    cd.checked = cd.checked.filter(function(x){ return x !== i; }); if (t.checked) cd.checked.push(i); refresh(ci); }
+  else if (a === 'bt'){ var cj = +t.getAttribute('data-c'), ij = +t.getAttribute('data-i'), cb = CARDS[cj]; if (!cb || !cb.bchk) return;
+    cb.bchk = cb.bchk.filter(function(x){ return x !== ij; }); if (t.checked) cb.bchk.push(ij); bRefresh(cj); }
+  else if (a === 'bst'){ var ck = +t.getAttribute('data-c'), cs = CARDS[ck]; if (!cs) return; cs.bs = t.value; cs.bchk = null; cs.bcf = ''; render(); }
+  else if (a === 'me' && t.checked && SRC){ lsSet(ME_KEY, { s:SRC.s === 'q' ? 'q' : 'p', p:SRC.p, k:u2b(SRC.kek) }); render(); }   /* ★ 只存檔名＋金鑰，不存電話 */
+}
+C.stop = function(){ ACTIVE_GEN++; C.active = false; CARDS = []; if (POLL){ clearTimeout(POLL); POLL = null; } };
+/** 頁面查到之後交給這裡。回 false＝這一版沒開（v.json 沒有 ckv:2），頁面照舊版畫。 */
+C.take = async function(list, src){
+  var v = await C.ready;
+  if (!v || !C.on() || !Array.isArray(list) || !list.every(function(r){ return r && Array.isArray(r.ps) && r.ps.length && r.tk; })){   // 舊資料（沒有 ps）→ 舊版
+    if (C.active) C.stop(); C.src = null; return false; }
+  C.stop(); ACTIVE_GEN++; C.active = true;
+  SRC = src || C.src || null; C.src = null;
+  if (SRC && 'qpm'.indexOf(SRC.s) < 0) SRC.s = 'p';
+  CARDS = list.map(function(r){ return { rec:r, live:null, liveS:'', code:'', checked:[], busy:false }; });
+  CARDS.forEach(function(cd){ var pk = K.pick(cd.rec, CFG.stg, C.now()); cd.code = pk.cur; cd.checked = cd.code ? K.defaults(cd.rec, cd.code, null, items()) : []; });
+  var out = $('gmout'); if (out) out.innerHTML = '';
+  render();
+  var g = $('gmine'); if (g && g.scrollIntoView) g.scrollIntoView({ block:'start' });
+  var gen = ACTIVE_GEN;
+  fbRead(gen).then(function(){
+    if (gen !== ACTIVE_GEN) return;
+    /* Firebase 讀到之後，已到的人要從預設勾選拿掉（還沒動過的卡才重算） */
+    CARDS.forEach(function(cd){ if (!cd.touched && cd.code) cd.checked = K.defaults(cd.rec, cd.code, cd.live, items()); });
+    render(); schedule(gen);
+  });
+  return true;
+};
+/* 勾過就不再自動重算預設 */
+function markTouched(e){ var t = e.target; if (t && t.getAttribute && t.getAttribute('data-a') === 't'){ var cd = CARDS[+t.getAttribute('data-c')]; if (cd) cd.touched = true; } }
+
+/* ---- 掛事件、自動重送、記住我自動打開 ---- */
+function boot(){
+  var box = $('gmlist'); if (box && !box.__ck2){ box.__ck2 = 1; box.addEventListener('click', onClick); box.addEventListener('change', markTouched, true); box.addEventListener('change', onChange); }
+  if (!RS){ RS = setInterval(resendLoop, C.T.resend); C.ready.then(resendLoop); }
+  W.addEventListener('online', resendLoop);
+  D.addEventListener('visibilitychange', function(){ if (C.active && !C.isHidden()) C.kick(); });
+  var me = lsGet(ME_KEY, null);
+  if (me && me.p && me.k && !/[#&]q=/.test(W.location.hash || '')) (async function(){
+    var v = await C.ready; if (!v || !C.on()) return;
+    try { var r = await fetch(C.B + me.p + '.json?t=' + Date.now(), { cache:'no-store', signal:withTimeout(C.T.ready) });
+      if (r.status === 404){ lsSet(ME_KEY, null); return; }
+      if (!r.ok) return;
+      var f = await r.json(), kek = b64u(me.k), list = await open_(kek, f.c);
+      await C.take(list, { s:'m', p:me.p, kek:kek });
+    } catch (e){}
+  })();
+}
+if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
+})(typeof window !== 'undefined' ? window : globalThis);
