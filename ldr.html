@@ -1,15 +1,16 @@
-<!doctype html><!-- 主控台/產生負責人靜態頁.mjs 產生，不要手改；來源 LDR_APP_HTML_ 指紋 8bf95d14fdccce51 --><html lang="zh-Hant"><head><title>動土大典　我負責的</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><!-- 主控台/產生負責人靜態頁.mjs 產生，不要手改；來源 LDR_APP_HTML_ 指紋 cd9b036fea26c4f8 --><html lang="zh-Hant"><head><title>動土大典　我負責的</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 :root{--bg:#F4F0E6;--card:#FFFDF8;--ink:#26221C;--mut:#5B5448;--line:#DDD5C4;--acc:#1F3A5F;--ok:#2B6A3D;--okbg:#E7F1E8;--warn:#8A4B00;--wbg:#FBF0DC;--bad:#9E2A2A;--bbg:#F8E6E3}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;font-size:17px;line-height:1.5}
 #app{max-width:720px;margin:0 auto;padding:12px 16px 120px}
 h1{font-size:21px;margin:6px 0 2px;font-weight:700}h2{font-size:19px;margin:18px 0 6px}
-.mut{color:var(--mut);font-size:15px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.mut{color:var(--mut);font-size:15px}.lb1{display:block;font-size:18px;font-weight:700;margin-bottom:6px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
 button,.btn{font-size:17px;min-height:48px;min-width:48px;padding:8px 14px;border-radius:10px;border:1px solid var(--acc);background:var(--card);color:var(--acc);font-weight:600;cursor:pointer;font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:4px}
 button.pri,.btn.pri{background:var(--acc);color:#fff}button:disabled{opacity:.5}
 button.arm,button.pri.arm{background:var(--warn);border-color:var(--warn);color:#fff}
 input[type=text],input[type=tel],input[type=search]{font-size:18px;min-height:48px;width:100%;padding:8px 12px;border:1px solid #A89F8C;border-radius:10px;background:#fff;color:var(--ink)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1 1 auto}
-.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 6px;border-bottom:1px solid var(--line)}
+.alsticky{position:sticky;top:0;z-index:7;background:var(--bg)}.alsticky:empty{display:none}.alb{display:flex;gap:6px;align-items:center;border-left:6px solid var(--bad);background:var(--bbg);color:var(--ink);border-radius:8px;padding:2px 6px 2px 10px;margin:4px 0}.alb .alh{flex:1 1 auto;min-width:0;display:block;text-align:left;background:transparent;border:0;color:var(--bad);font-size:18px;font-weight:700;min-height:52px;padding:2px 0;line-height:1.4;white-space:normal}.alb .alh span{display:block;color:var(--ink);font-size:15px;font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.alb.soon{border-left-width:10px}.alb.soon .alh{font-size:19px;font-weight:900}.alb .alt{flex:0 0 auto;min-height:48px;font-size:16px;padding:4px 10px}.alrow{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}.alrow:first-child{border-top:0}.alrow .grow{font-size:18px;font-weight:600}.alrow small{display:block;font-size:15px;font-weight:400;color:var(--mut)}.alrow a.btn{flex:0 0 auto;white-space:nowrap}.alrow .grow{flex:1 1 auto;min-width:0}.allist{border:1px solid var(--line);border-left:6px solid var(--bad);border-radius:8px;padding:0 10px;margin:6px 0;background:var(--card)}.alok{border-left:6px solid var(--ok);background:var(--okbg);color:var(--ok);border-radius:8px;padding:10px 12px;margin:6px 0;font-size:18px;font-weight:700}
+.sticky{position:sticky;top:var(--alh,0px);z-index:5;background:var(--bg);padding:8px 0 6px;border-bottom:1px solid var(--line)}
 .stats{font-size:19px;font-weight:700}.stats .a{color:var(--ok)}.stats .m{color:var(--bad)}
 .seg{display:flex;gap:6px;overflow-x:auto;padding:4px 0}.seg button{white-space:nowrap;font-size:15px;min-height:48px;flex:0 0 auto}
 .seg button.on{background:var(--acc);color:#fff}
@@ -19,8 +20,6 @@ input[type=text],input[type=tel],input[type=search]{font-size:18px;min-height:48
 .chip{display:inline-block;font-size:15px;border-radius:999px;padding:2px 10px;margin-top:2px}
 .c-ok{background:var(--okbg);color:var(--ok)}.c-no{background:var(--bbg);color:var(--bad)}.c-pend{background:var(--wbg);color:var(--warn)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.scan{position:relative;overflow:hidden;width:100%;font-size:19px;min-height:56px}
-.scan input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .ctbtn{width:100%;min-height:52px;margin:8px 0;font-size:18px}.ctbtn.on{background:var(--acc);color:var(--card)}
 .ctg .ctp{font-size:18px;margin:2px 0 6px}.ctm{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}.ctm.ok{border-left:8px solid var(--ok)}.ctm.no{border-left:8px solid var(--bad)}
 .ctd{font-size:15px;color:var(--mut);margin:4px 0}.ctd summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.ctd div{margin:2px 0}
@@ -29,13 +28,6 @@ input[type=text],input[type=tel],input[type=search]{font-size:18px;min-height:48
 .ctnote{margin-top:8px}.ctnote input{width:100%;font-size:17px;min-height:48px;padding:6px 10px;border:1px solid #A89F8C;border-radius:10px;margin:4px 0}.ctnote button{width:100%;min-height:48px}
 .ctundo{min-height:44px;margin-top:6px}
 .bodb{background:var(--bbg);color:var(--bad);font-weight:700;border:2px solid var(--bad);border-radius:10px;padding:8px 10px;margin:6px 0}
-.scan2{position:relative;overflow:hidden;width:100%;min-height:48px;margin-top:8px;font-size:17px}.scan2 input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
-#cam{position:fixed;inset:0;z-index:60;background:rgba(15,13,10,.92);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px}
-#cam .camin{background:var(--card);color:var(--ink);border-radius:16px;width:100%;max-width:560px;padding:14px}
-#cam .camhd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:19px}#cam .camhd button{min-height:48px}
-#cam video{display:block;width:100%;max-height:60vh;background:#000;border-radius:12px;margin:10px 0;object-fit:cover}
-#cam .camalt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#cam .camalt label{position:relative;overflow:hidden;min-height:52px;font-size:16px}#cam .camalt input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
-#cam .camm{font-size:17px;line-height:1.6;padding:8px 10px;border-radius:10px}
 #toast{position:fixed;left:12px;right:12px;bottom:16px;max-width:696px;margin:0 auto;background:#26221C;color:#fff;border-radius:12px;padding:12px 14px;font-size:17px;display:none;z-index:20}
 #toast.bad{background:var(--bad)}#toast.ok{background:var(--ok)}
 .warn{background:var(--wbg);color:var(--warn);border-radius:10px;padding:8px 12px;margin:8px 0}
@@ -47,7 +39,7 @@ input[type=text],input[type=tel],input[type=search]{font-size:18px;min-height:48
 .pmem{display:block}.pr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:52px;border-top:1px solid var(--line);padding:4px 0}
 .pr.ok{background:var(--okbg)}.pr.hi{outline:3px solid var(--acc);outline-offset:-3px;border-radius:8px}
 .pc{display:inline-flex;align-items:center;gap:10px;min-height:48px;flex:1 1 160px;cursor:pointer}.pc input{width:30px;height:30px;accent-color:var(--acc)}
-.px{display:inline-flex;width:38px;justify-content:center;color:var(--ok);font-size:22px;font-weight:700}.pn{font-size:18px;font-weight:600}.pw{margin-left:auto;font-size:14px}
+.px{display:inline-flex;width:38px;justify-content:center;color:var(--ok);font-size:22px;font-weight:700}.pn{font-size:18px;font-weight:600}.pw{margin-left:auto;font-size:15px}
 .sum{font-size:17px;font-weight:600;margin:10px 0 0}
 .demo{background:var(--wbg);color:var(--warn);border:2px solid var(--warn);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:18px;font-weight:700;text-align:center}button.big1{display:flex;width:100%;min-height:56px;font-size:19px;margin:8px 0 4px}
 @media (prefers-color-scheme: dark){:root{--bg:#1D1B17;--card:#27241F;--ink:#ECE6DA;--mut:#BDB4A4;--line:#4A443A;--acc:#9DB8DB;--ok:#8FD19E;--okbg:#1F3324;--warn:#F0C27A;--wbg:#3A2E18;--bad:#F0A0A0;--bbg:#3D2222}
@@ -108,7 +100,7 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
 .cktrial{background:#FBF0DC;color:#7A4300;border:2px solid #B8860B;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700;font-size:17px;line-height:1.5}
 .sgsel{border-left:8px solid var(--sga)!important;background:var(--sgb)!important;color:var(--sgi)!important}
 @media (prefers-color-scheme:dark){:root{--sgi:#EFE9DC}.sg-t25{--sgb:#243040;--sga:#9DB2CF}.sg-b25{--sgb:#1F3530;--sga:#8CC3B4}.sg-h25{--sgb:#382E1E;--sga:#D3B47E}.sg-b26am{--sgb:#2A3320;--sga:#A9C38A}.sg-s26{--sgb:#3B2621;--sga:#E0A493}.sg-b26pm{--sgb:#33263A;--sga:#C6A6CF}.sg-b26sp{--sgb:#35281F;--sga:#C9A594}.sg-t26{--sgb:#302F20;--sga:#BFBD8E}.sg-b26ev{--sgb:#262A40;--sga:#A6ACD9}.sg-h26{--sgb:#3A2329;--sga:#DBA0B3}.sg-b27am{--sgb:#1E3337;--sga:#8CC0CA}.sg-b27sp{--sgb:#22301F;--sga:#9DC294}.sg-t27{--sgb:#35291F;--sga:#CFAE8F}.cktrial{background:#3A2E17;color:#F0C98A;border-color:#C9963A}}
-</style></head><body><div id="app"><div class="card">讀取中…</div></div><div id="toast" role="status" aria-live="polite"></div><div id="prt"></div><script>var CKW_EXEC="https://script.google.com/macros/s/AKfycbyxgmpID1zRAxC5YiJyc_zaFWIww5lDov0ph07CT6HqBvTNAPiY1gLklPnX3BSjE8ag/exec",CKW_FB="https://baoyan-dongtu-live-default-rtdb.asia-southeast1.firebasedatabase.app",CKW_PF=null,CKW_BG=0;var LB=ckwLB({"t":"","q":"","s":"","u":"","rpt":0,"title":"小組長報到","stages":[{"id":"b25","nm":"12/25 台東火車站　上車往飯店","day":"12/25"},{"id":"h25","nm":"12/25 晚　飯店入住","day":"12/25"},{"id":"b26am","nm":"12/26 早上　飯店上車（往動土會場）","day":"12/26"},{"id":"b26pm","nm":"12/26 下午 2 點　會場上車（依行程）","day":"12/26"},{"id":"b26ev","nm":"12/26 會場用完晚餐後　上車回飯店","day":"12/26"},{"id":"b27am","nm":"12/27 早上 8:30　飯店集合上車（依行程）","day":"12/27"},{"id":"t25","nm":"12/25 去程火車上車","day":"12/25"},{"id":"t26","nm":"12/26 回程火車上車","day":"12/26"},{"id":"t27","nm":"12/27 回程火車上車","day":"12/27"},{"id":"s26","nm":"12/26 會場報到","day":"12/26"}]});var CKSEGM={"t25":{"n":"①","day":"12/25","tod":"","w":"去程火車上車","hm":""},"b25":{"n":"②","day":"12/25","tod":"傍晚","w":"台東站上遊覽車（往飯店）","hm":""},"h25":{"n":"③","day":"12/25","tod":"晚上","w":"飯店入住","hm":""},"b26am":{"n":"④","day":"12/26","tod":"早上","w":"飯店上車（往會場）","hm":""},"s26":{"n":"⑤","day":"12/26","tod":"到會場後","w":"會場報到","hm":""},"b26pm":{"n":"⑥","day":"12/26","tod":"下午","w":"會場上車","hm":"14:00"},"b26sp":{"n":"⑥-2","day":"12/26","tod":"下午","w":"離開景點上車回飯店","hm":""},"t26":{"n":"⑦","day":"12/26","tod":"下午","w":"回程火車上車","hm":""},"b26ev":{"n":"⑧","day":"12/26","tod":"晚上","w":"晚餐後上車（回飯店）","hm":""},"h26":{"n":"⑨","day":"12/26","tod":"晚上","w":"回飯店（入住確認）","hm":""},"b27am":{"n":"⑩","day":"12/27","tod":"早上","w":"飯店上車","hm":"8:30"},"b27sp":{"n":"⑩-2","day":"12/27","tod":"上午","w":"離開景點上車往台東站","hm":""},"t27":{"n":"⑪","day":"12/27","tod":"中午","w":"回程火車上車","hm":""}};var CKLIVE=1798167600000;function ckTrialBanner(now){if((now||Date.now())>=CKLIVE)return "";return "<div class='cktrial' role='status'>🧪 試用期間：12/25 上午 11:00 正式啟用，之前的報到／回報資料會全部清空</div>"}function ckSegLb(sid,extra,hm){var m=CKSEGM[sid];if(!m)return "";if(hm==null)hm=m.hm;return m.n+" "+m.day+(m.tod?" "+m.tod:"")+(hm?" "+hm:"")+"・"+m.w+(extra?"（"+extra+"）":"")}function ckSegTag(sid,extra,big,hm){var m=CKSEGM[sid];if(!m)return "";var t=ckSegLb(sid,extra,hm).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]});return "<span class='sgtag sg-"+sid+(big?" sgbig":"")+"'>"+t+"</span>"}
+</style></head><body><div id="app"><div class="card">讀取中…</div></div><div id="toast" role="status" aria-live="polite"></div><div id="prt"></div><script>var CKW_EXEC="https://script.google.com/macros/s/AKfycbyxgmpID1zRAxC5YiJyc_zaFWIww5lDov0ph07CT6HqBvTNAPiY1gLklPnX3BSjE8ag/exec",CKW_FB="https://baoyan-dongtu-live-default-rtdb.asia-southeast1.firebasedatabase.app",CKW_PF=null,CKW_BG=0;var LB=ckwLB({"t":"","q":"","s":"","u":"","rpt":0,"demo":0,"title":"小組長報到","stages":[{"id":"b25","nm":"12/25 台東火車站　上車往飯店","day":"12/25"},{"id":"h25","nm":"12/25 晚　飯店入住","day":"12/25"},{"id":"b26am","nm":"12/26 早上　飯店上車（往動土會場）","day":"12/26"},{"id":"b26pm","nm":"12/26 下午 2 點　會場上車（依行程）","day":"12/26"},{"id":"b26ev","nm":"12/26 會場用完晚餐後　上車回飯店","day":"12/26"},{"id":"b27am","nm":"12/27 早上 8:30　飯店集合上車（依行程）","day":"12/27"},{"id":"t25","nm":"12/25 去程火車上車","day":"12/25"},{"id":"t26","nm":"12/26 回程火車上車","day":"12/26"},{"id":"t27","nm":"12/27 回程火車上車","day":"12/27"},{"id":"s26","nm":"12/26 會場報到","day":"12/26"}]});var CKSEGM={"t25":{"n":"①","day":"12/25","tod":"","w":"去程火車上車","hm":""},"b25":{"n":"②","day":"12/25","tod":"傍晚","w":"台東站上遊覽車（往飯店）","hm":""},"h25":{"n":"③","day":"12/25","tod":"晚上","w":"飯店入住","hm":""},"b26am":{"n":"④","day":"12/26","tod":"早上","w":"飯店上車（往會場）","hm":""},"s26":{"n":"⑤","day":"12/26","tod":"到會場後","w":"會場報到","hm":""},"b26pm":{"n":"⑥","day":"12/26","tod":"下午","w":"會場上車","hm":"14:00"},"b26sp":{"n":"⑥-2","day":"12/26","tod":"下午","w":"離開景點上車回飯店","hm":""},"t26":{"n":"⑦","day":"12/26","tod":"下午","w":"回程火車上車","hm":""},"b26ev":{"n":"⑧","day":"12/26","tod":"晚上","w":"晚餐後上車（回飯店）","hm":""},"h26":{"n":"⑨","day":"12/26","tod":"晚上","w":"回飯店（入住確認）","hm":""},"b27am":{"n":"⑩","day":"12/27","tod":"早上","w":"飯店上車","hm":"8:30"},"b27sp":{"n":"⑩-2","day":"12/27","tod":"上午","w":"離開景點上車往台東站","hm":""},"t27":{"n":"⑪","day":"12/27","tod":"中午","w":"回程火車上車","hm":""}};var CKLIVE=1798167600000;function ckTrialBanner(now){if((now||Date.now())>=CKLIVE)return "";return "<div class='cktrial' role='status'>🧪 試用期間：12/25 上午 11:00 正式啟用，之前的報到／回報資料會全部清空</div>"}function ckSegLb(sid,extra,hm){var m=CKSEGM[sid];if(!m)return "";if(hm==null)hm=m.hm;return m.n+" "+m.day+(m.tod?" "+m.tod:"")+(hm?" "+hm:"")+"・"+m.w+(extra?"（"+extra+"）":"")}function ckSegTag(sid,extra,big,hm){var m=CKSEGM[sid];if(!m)return "";var t=ckSegLb(sid,extra,hm).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]});return "<span class='sgtag sg-"+sid+(big?" sgbig":"")+"'>"+t+"</span>"}
  var WAITS=[],WAITN=0,WAITT=null;
  function waitEl(){var e=document.getElementById("waitbar");if(e)return e;
   var st=document.createElement("style");st.textContent="#waitbar{position:fixed;left:12px;right:12px;bottom:12px;max-width:696px;margin:0 auto;z-index:9995;border-radius:12px;padding:10px 14px;font-size:17px;line-height:1.5;box-shadow:0 2px 10px rgba(0,0,0,.25);display:none;background:#26221C;color:#fff}#waitbar.ok{background:#2B6A3D}#waitbar.bad{background:#9E2A2A}#waitbar.warn{background:#8A4B00}#waitbar .wb{display:flex;gap:8px;margin-top:8px}#waitbar button{min-height:44px;font-size:17px;font-weight:700;border-radius:10px;border:2px solid #fff;background:#fff;color:#26221C;padding:4px 14px;flex:1}#waitbar button.l{background:transparent;color:#fff}@media (prefers-color-scheme: dark){#waitbar{background:#ECE6DA;color:#1D1B17}#waitbar.ok{background:#8FD19E;color:#10200F}#waitbar.bad{background:#F0A0A0;color:#2A0D0D}#waitbar.warn{background:#F0C27A;color:#2A1A05}#waitbar button{border-color:currentColor;background:transparent;color:inherit}}";
@@ -135,47 +127,55 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  function ss(k,v){try{var S=window.sessionStorage;if(v===undefined)return S.getItem(k);if(v===null)S.removeItem(k);else S.setItem(k,v)}catch(e){}return null}
  /* 報到 v2：斷網暫存改 localStorage（關掉頁面也不丟；只存鍵值、序號、操作編號，不存姓名電話） */
  function ls(k,v){try{var S=window.localStorage;if(v===undefined)return S.getItem(k);if(v===null)S.removeItem(k);else S.setItem(k,v)}catch(e){}return null}
+ function dz(){var d=ls("ldr_dz");if(!/^[A-Za-z0-9]{16,40}$/.test(String(d||""))){d="";var A="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";for(var i=0;i<24;i++)d+=A.charAt(Math.floor(Math.random()*A.length));ls("ldr_dz",d)}return d}   /* ★ 11-30 示範：這台手機自己的示範代碼（不是個資） */
  function dev(){var d=ls("ldr_dev");if(!d){d="手機"+String(Math.floor(Math.random()*9000)+1000);ls("ldr_dev",d)}return d}
- function cred(){var o={dev:dev()};if(LB.t)o.t=LB.t;else if(LB.q)o.q=LB.q;else if(LB.s)o.s=LB.s;else o.nm=NM;if(PID)o.pid=PID;return o}
+ function cred(){var o={dev:dev()};if(LB.demo){o.demo=1;o.dz=dz();return o}if(LB.t)o.t=LB.t;else if(LB.q)o.q=LB.q;else if(LB.s)o.s=LB.s;else o.nm=NM;if(PID)o.pid=PID;return o}
  function toast(t,kind,ms){var e=$("toast");e.className=kind||"";e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(function(){e.style.display="none"},ms||4000)}
  /* ★ 11-21 23:1x 寺方本人「每個步驟存取時都顯示秒數」：quiet＝背景輪詢（不顯示）；其他一律顯示「已等候 X.X 秒」（模組_等候顯示.gs） */
- var WAITNM={leaderNP:"確認姓名與電話",leaderLoad:"讀取您負責的名單",leaderSubmit:"送出報到",leaderWho:"查這張小卡是誰",brpLoad:"讀取回報資料",brpSubmit:"送出回報"};
+ var WAITNM={leaderNP:"確認電話",leaderLoad:"讀取您負責的名單",leaderSubmit:"送出報到",leaderWho:"查這張小卡是誰",brpLoad:"讀取回報資料",brpSubmit:"送出回報"};
  function run(fn,arg,ok,fail,quiet){var g=window.google&&google.script&&google.script.run;if(!g){if(fail)fail({message:"no google.script"});return}
  var w=(!quiet&&typeof waitStart==="function")?waitStart(WAITNM[fn]||"處理",function(){run(fn,arg,ok,fail,quiet)}):null;
  g.withSuccessHandler(function(r){if(w)w.end(r);ok(r)}).withFailureHandler(function(e){if(w)w.fail();if(fail)fail(e)})[fn](arg)}
  function hm(t){t=String(t||"");var i=t.indexOf(":");return i>=2?t.slice(i-2,i+3):t}
 /* ---------- 進入 ---------- */
- function start(){qLoad();if(LB.t||LB.q||LB.s){load(0)}else drawEntry("")}
+ function start(){if(LB.demo){qLoad();setTimeout(function(){demoHome()},0);return}qLoad();if(LB.t||LB.q||LB.s){load(0)}else drawEntry("")}
  var NPB=0,PH="";
- function drawEntry(msg,choose){V=null;stopPoll();var h="<h1>"+esc(LB.title||"小組長報到")+"</h1><div class='mut'>小組長、車長：輸入姓名與報名時填的電話，就看得到自己負責的組員，可以替組員報到、撥電話。</div>";
- h+="<div class='card'><label for='nm' class='mut'>您的姓名（報名時填的全名）</label><input id='nm' type='text' autocomplete='off' name='n"+Math.floor(Math.random()*1e6)+"' value='"+esc(NM)+"' placeholder='例如：王小明'>";
- h+="<label for='ph' class='mut' style='display:block;margin-top:10px'>報名時填的電話</label><input id='ph' type='tel' inputmode='tel' autocomplete='off' name='p"+Math.floor(Math.random()*1e6)+"' value='"+esc(PH)+"' placeholder='例如：0912345678'>";
+ /* ★ 寺方本人 12-01「小組長報到＝輸入自己的電話→點選組員」：只打電話（不打姓名、不掃描）。同一支電話有好幾位幹部 → 進去先點自己（drawPick） */
+ function drawEntry(msg,choose){V=null;stopPoll();var h="<h1>"+esc(LB.title||"小組長報到")+"</h1><div class='mut'>小組長、車長：輸入您報名時填的電話，就看得到自己負責的組員、誰還沒報到（紅色提醒），可以撥電話。</div>";
+ h+="<div class='card'><label for='ph' class='lb1'>您報名時填的電話</label><input id='ph' type='tel' inputmode='tel' autocomplete='off' name='p"+Math.floor(Math.random()*1e6)+"' value='"+esc(PH)+"' placeholder='例如：0912345678'>";
+ h+="<div class='mut'>手機打 10 碼；新加坡可打 +65 加 8 碼。不用打姓名。</div>";
  h+="<div class='row' style='margin-top:10px'><button class='pri grow' id='go'>進入</button></div>";
  if(msg)h+="<div class='warn' role='alert'>"+esc(msg)+"</div>";
  if(choose){h+="<div style='margin-top:8px'><b>同名的有好幾位，請點您自己：</b></div>";for(var i=0;i<choose.length;i++)h+="<div style='margin-top:8px'><button class='grow' style='width:100%;text-align:left;justify-content:flex-start' data-pid='"+esc(choose[i].pid)+"'>"+esc(choose[i].nm)+"："+esc(choose[i].label)+"</button></div>"}
- h+="</div><div class='mut'>也可以掃自己個人小卡上的 QR 進來。這台手機不會記住您的姓名與電話。</div>";
+ h+="</div><div class='card mut'>組員用自己的手機在網站輸入電話、按自己的報到；沒有手機的組員，由您在名單上代為點選。<br>這台手機不會記住您的電話。</div>";
  $("app").innerHTML=h;$("go").onclick=npGo;
- $("nm").onkeydown=function(e){if(e.key==="Enter")$("ph").focus()};$("ph").onkeydown=function(e){if(e.key==="Enter")$("go").click()};
+ $("ph").onkeydown=function(e){if(e.key==="Enter")$("go").click()};
  var bs=document.querySelectorAll("[data-pid]");for(var j=0;j<bs.length;j++)bs[j].onclick=function(){PID=this.getAttribute("data-pid");load(0)}}
- /* 姓名＋電話：送出時按鈕鎖住（防連按），伺服器也有節流與錯誤次數上限 */
- function npGo(){if(NPB)return;NM=String($("nm").value||"").trim();PH=String($("ph").value||"").trim();PID="";
- if(!NM){toast("請輸入姓名","bad");$("nm").focus();return}if(String(PH).replace(/[^0-9]/g,"").length<8){toast("請輸入報名時填的完整電話","bad");$("ph").focus();return}
+ /* ★ 12-01 防亂試（前端這一道；伺服器 ldrNpDevMany_ 也擋）：同一台手機 1 分鐘內試到第 10 支不同的電話就先擋。只記電話的雜湊，不記號碼 */
+ function phTry(p){var n=String(p||"").replace(/[^0-9]/g,""),hv=5381,i,L=[],now=Date.now(),seen={};for(i=0;i<n.length;i++)hv=((hv<<5)+hv+n.charCodeAt(i))|0;var hk=(hv>>>0).toString(36);
+ try{L=JSON.parse(ls("ldr_pht")||"[]")||[]}catch(e){L=[]}L=L.filter(function(x){return x&&now-x[0]<60000&&now-x[0]>=0});L.forEach(function(x){seen[x[1]]=1});
+ if(!seen[hk]&&Object.keys(seen).length+1>=10)return false;L.push([now,hk]);ls("ldr_pht",JSON.stringify(L.slice(-40)));return true}
+ /* 送出時按鈕鎖住（防連按），伺服器也有節流與錯誤次數上限 */
+ function npGo(){if(NPB)return;PH=String($("ph").value||"").trim();PID="";NM="";
+ if(String(PH).replace(/[^0-9]/g,"").length<8){toast("請輸入報名時填的完整電話（手機 10 碼）","bad");$("ph").focus();return}
+ if(!phTry(PH)){drawEntry("這支手機 1 分鐘內試了太多支不同的電話，為了保護大家的資料，請等 1 分鐘再試。請用您自己報名時填的電話登入。");return}
  NPB=1;var b=$("go");b.disabled=true;b.textContent="核對中…";
- run("leaderNP",{nm:NM,ph:PH,dev:dev()},function(r){NPB=0;if(r&&r.ok&&r.s){LB.s=r.s;PH="";load(0);return}drawEntry((r&&r.msg)||"查不到，請再試一次")},
+ run("leaderNP",{ph:PH,dev:dev()},function(r){NPB=0;if(r&&r.ok&&r.s){LB.s=r.s;PH="";load(0);return}drawEntry((r&&r.msg)||"查不到，請再試一次")},
  function(){NPB=0;drawEntry("連不上網路，請確認手機有網路後再按一次。")})}
- function load(bg){if(BUSYLOAD)return;BUSYLOAD=1;var o=cred();if(bg){o.w=W;if(V&&V.sx)o.sx=V.sx}var t0=Date.now();
+ function load(bg){if(BUSYLOAD)return;BUSYLOAD=1;var o=cred();if(bg){o.w=W;if(V&&V.sx)o.sx=V.sx;if(V&&V.al)o.alv=V.al.v}var t0=Date.now();
  if(!bg&&!V)$("app").innerHTML="<div class='card'>讀取中…</div>";
  run("leaderLoad",o,function(r){BUSYLOAD=0;OFF=0;
-  if(!r||!r.ok){if(bg)return;if(r&&LB.s&&(r.expired||r.revoked)){LB.s="";drawEntry(r.msg);return}if(r&&(r.closed||r.revoked||r.bad)&&(LB.t||LB.q)){$("app").innerHTML="<div class='card'><h1>我負責的</h1><div class='warn'>"+esc(r.msg)+"</div><a class='btn' href='"+esc(LB.u)+"?p=ldr' target='_top'>改用輸入姓名與電話</a></div>";return}
+  if(!r||!r.ok){if(bg)return;if(LB.demo&&typeof demoErr==="function"){demoErr((r&&r.msg)||"讀不到示範資料，請再試一次");return}if(r&&LB.s&&(r.expired||r.revoked)){LB.s="";drawEntry(r.msg);return}if(r&&(r.closed||r.revoked||r.bad)&&(LB.t||LB.q)){$("app").innerHTML="<div class='card'><h1>我負責的</h1><div class='warn'>"+esc(r.msg)+"</div><a class='btn' href='"+esc(LB.u)+"?p=ldr' target='_top'>改用輸入電話</a></div>";return}
    drawEntry((r&&r.msg)||"查不到，請再試一次");return}
   if(r.choose){if(LB.t||LB.q||LB.s){drawPick(r.choose)}else drawEntry("",r.choose);return}
   if(r.same){return}
-  if(r.st&&V){W=r.w||W;var sig0=JSON.stringify(V.groups.map(function(g){return g.m.map(function(m){return [m.s,m.pst]})}));V.at=r.at||V.at;V.groups.forEach(function(g){g.m.forEach(function(m){m.s=(r.s&&r.s[m.k])||{};if(r.pst&&r.pst[m.k])m.pst=r.pst[m.k]})});
-   if(JSON.stringify(V.groups.map(function(g){return g.m.map(function(m){return [m.s,m.pst]})}))!==sig0||Q.length)draw();return}   /* 沒變就不重畫（不打斷正在按的手） */
-  V=r;W=r.w||"";PID=r.pid;if(!GK||!gOf(GK))GK=r.groups.length?r.groups[0].gk:"";draw();startPoll();
+  if(r.al&&r.al.now)ALSKEW=r.al.now-Date.now();
+  if(r.st&&V){W=r.w||W;var sig0=JSON.stringify(V.groups.map(function(g){return g.m.map(function(m){return [m.s,m.pst]})}));var al0=JSON.stringify(V.al&&V.al.h);if(r.al)V.al=r.al;V.at=r.at||V.at;V.groups.forEach(function(g){g.m.forEach(function(m){m.s=(r.s&&r.s[m.k])||{};if(r.pst&&r.pst[m.k])m.pst=r.pst[m.k]})});
+   if(JSON.stringify(V.groups.map(function(g){return g.m.map(function(m){return [m.s,m.pst]})}))!==sig0||JSON.stringify(V.al&&V.al.h)!==al0||Q.length)draw();return}   /* 沒變就不重畫（不打斷正在按的手） */
+  V=r;W=r.w||"";PID=r.pid;if(!GK||!gOf(GK))GK=r.groups.length?r.groups[0].gk:"";draw();startPoll();alStartTick();if(LB.demo&&typeof demoAfter==="function")demoAfter();
   },
  function(e){BUSYLOAD=0;if(!bg)$("app").innerHTML="<div class='card'><div class='warn'>連不上網路，請確認手機有網路後再按一次。</div><button class='pri' onclick='load(0)'>再試一次</button></div>";else OFF=1;drawBar()},bg)}
- function drawPick(L){var h="<h1>我負責的</h1><div class='card'><b>這一筆報名裡有好幾位負責人，請點您自己：</b>";
+ function drawPick(L){var h="<h1>我負責的</h1><div class='card'><b>"+(LB.s?"這支電話登記了好幾位負責人，請點您自己：":"這一筆報名裡有好幾位負責人，請點您自己：")+"</b>";
  for(var i=0;i<L.length;i++)h+="<div style='margin-top:8px'><button style='width:100%;justify-content:flex-start' data-pid='"+esc(L[i].pid)+"'>"+esc(L[i].nm)+"："+esc(L[i].label)+"</button></div>";
  $("app").innerHTML=h+"</div>";var bs=document.querySelectorAll("[data-pid]");for(var j=0;j<bs.length;j++)bs[j].onclick=function(){PID=this.getAttribute("data-pid");load(0)}}
  /* 報到 v2：每 8 秒讀 Firebase 的版本號（/pub/v，公開、不含個資、不吃 Apps Script 執行額度），有變才向後台抓；
@@ -206,13 +206,17 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  return v}
  function pnm(p){return p[1]?p[1]:"同行者第 "+(Number(p[0])+1)+" 位（報名表沒寫名字）"}
  function rmOf(m){return m.rm?String(m.rm):"未分房"}
- function rmSort(L){var A=L.map(function(m,i){return {m:m,i:i}});A.sort(function(a,b){var x=rmOf(a.m),y=rmOf(b.m),ux=x==="未分房",uy=y==="未分房";if(ux!==uy)return ux?1:-1;return x<y?-1:(x>y?1:a.i-b.i)});return A.map(function(o){return o.m})}
+ /* 12/25 入住：有房號的照房號排，「自行安排住宿」（11-30 第 7 題）排後面、「未分房」最後 */
+ function rmRk(x){return x==="未分房"?2:(x==="自行安排住宿"?1:0)}
+ function rmSort(L){var A=L.map(function(m,i){return {m:m,i:i}});A.sort(function(a,b){var x=rmOf(a.m),y=rmOf(b.m),ux=rmRk(x),uy=rmRk(y);if(ux!==uy)return ux-uy;return x<y?-1:(x>y?1:a.i-b.i)});return A.map(function(o){return o.m})}
  function stShort(sid){return sid.charAt(0)==="t"?"上火車報到":(sid.charAt(0)==="s"?"會場報到":(sid.charAt(0)==="h"?"入住報到":"上車報到"))}
- function pcard(G,m,sid,pre,hi,none){var h="",i,p,v,ck=G.ck;
- for(i=0;i<m.pp.length;i++){p=m.pp[i];v=pst(m,sid,p[0]);
+ /* ★ 12-01 報到測試：同一組有同名的人（例：兩筆各帶一位同名同行者）→ 同行者名字後面註明跟誰 */
+ function sameNm(G,nm){var c=0;if(!nm)return false;G.m.forEach(function(x){(x.pp||[]).forEach(function(q){if(q[1]===nm)c++})});return c>1}
+ function pcard(G,m,sid,pre,hi,none){var h="",i,p,v,ck=G.ck,nx;
+ for(i=0;i<m.pp.length;i++){p=m.pp[i];v=pst(m,sid,p[0]);nx=(p[0]!==0&&sameNm(G,p[1]))?"<span class='mut'>（隨 "+esc(m.nm)+"）</span>":"";
   h+="<div class='pr"+(hi!==null&&hi!==undefined&&String(hi)===String(p[0])?" hi":"")+(v?" ok":"")+"'>";
-  if(v)h+="<span class='px' aria-hidden='true'>✓</span><span class='pn'>"+esc(pnm(p))+"</span><span class='chip "+(v.pend?"c-pend":"c-ok")+"'>"+(v.pend?"送出中 ":"已到 ")+esc(hm(v.f||v.t))+"・"+esc(SRCN[v.s]||"")+"</span>"+(ck&&!v.pend?"<button data-pu='"+esc(m.k)+"|"+p[0]+"'>撤銷</button>":"");
-  else h+="<label class='pc'><input type='checkbox' id='"+pre+"_"+esc(m.k)+"_"+p[0]+"' data-pk='"+esc(m.k)+"' data-pre='"+pre+"'"+(none?"":" checked")+(ck?"":" disabled")+"><span class='pn'>"+esc(pnm(p))+"</span></label><span class='mut'>未到</span>";
+  if(v)h+="<span class='px' aria-hidden='true'>✓</span><span class='pn'>"+esc(pnm(p))+nx+"</span><span class='chip "+(v.pend?"c-pend":"c-ok")+"'>"+(v.pend?"送出中 ":"已到 ")+esc(hm(v.f||v.t))+"・"+esc(SRCN[v.s]||"")+"</span>"+(ck&&!v.pend?"<button data-pu='"+esc(m.k)+"|"+p[0]+"'>撤銷</button>":"");
+  else h+="<label class='pc'><input type='checkbox' id='"+pre+"_"+esc(m.k)+"_"+p[0]+"' data-pk='"+esc(m.k)+"' data-pre='"+pre+"'"+(none?"":" checked")+(ck?"":" disabled")+"><span class='pn'>"+esc(pnm(p))+nx+"</span></label><span class='mut'>未到</span>";
   h+="<span class='mut pw'>"+(p[0]===0?"本人":"同行者")+"</span></div>"}
  if(m.pp.every(function(p){return !!pst(m,sid,p[0])}))return h+"<div class='sum' style='color:var(--ok)'>這一段全部到齊（"+m.pp.length+" 位）</div>";
  if(ck)h+="<div class='sum' id='"+pre+"_sum_"+esc(m.k)+"' aria-live='polite'>"+esc(sumTxt(G,m,sid,pre,none))+"</div><button class='pri big1' data-pin='"+esc(m.k)+"' data-pre='"+pre+"' id='"+pre+"_btn_"+esc(m.k)+"'>"+esc(btnTxt(G,m,sid,pre,none))+"</button>";
@@ -230,12 +234,12 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  function disarm(b){if(!b||b.getAttribute("data-arm")!=="1")return;try{clearTimeout(Number(b.getAttribute("data-armt")))}catch(e){}b.removeAttribute("data-arm");b.className=String(b.className).split(" arm").join("")}
  /* ★ 寺方本人 11-21 Q4d（一支手機輪流用）：換人／登出——先確認；還有沒送出的動作先不讓登出；登出＝伺服器作廢代碼＋清掉這一頁的代碼與網址 # 後面 */
  function askOut(){var d=document.createElement("div");d.className="sheet";d.setAttribute("role","dialog");
-  d.innerHTML="<div class='in'><div class='nm'>換人／登出？</div>"+(Q.length?"<div class='warn'>還有 "+Q.length+" 筆報到還沒送出，等送出（上方「待送出」變 0）再登出，才不會漏掉。</div>":"<div class='mut'>登出後，下一位小組長輸入自己的姓名與電話就能用這支手機。這支手機不記任何姓名、電話、名單。</div>")+
+  d.innerHTML="<div class='in'><div class='nm'>換人／登出？</div>"+(Q.length?"<div class='warn'>還有 "+Q.length+" 筆報到還沒送出，等送出（上方「待送出」變 0）再登出，才不會漏掉。</div>":"<div class='mut'>登出後，下一位小組長輸入自己的電話就能用這支手機。這支手機不記任何姓名、電話、名單。</div>")+
   "<div class='row' style='margin-top:14px'><button class='grow' id='cxb'>回上一頁</button>"+(Q.length?"":"<button class='pri grow' id='okb'>確定登出</button>")+"</div></div>";
   document.body.appendChild(d);$("cxb").onclick=function(){d.remove()};if($("okb"))$("okb").onclick=function(){d.remove();logout()}}
- function logout(){var s0=LB.s;if(Q.length){toast("還有 "+Q.length+" 筆沒送出，先不要登出","bad");return}stopPoll();LB.s="";V=null;W="";PID="";GK="";ls("ldr_q",null);
+ function logout(){var s0=LB.s;if(Q.length){toast("還有 "+Q.length+" 筆沒送出，先不要登出","bad");return}stopPoll();LB.s="";V=null;W="";PID="";GK="";ls(LB.demo?"ldr_qdemo":"ldr_q",null);
   try{if(String(location.hash||"").indexOf("s=")>=0)history.replaceState(null,"",location.pathname+location.search)}catch(e){}
-  if(s0)run("leaderLogout",{s:s0,dev:dev()},function(){},function(){});drawEntry("已登出。下一位請輸入自己的姓名與報名時填的電話。")}
+  if(s0)run("leaderLogout",{s:s0,dev:dev()},function(){},function(){});drawEntry("已登出。下一位請輸入自己報名時填的電話。")}
  function doInP(G,m,pre,note){var sid=stgOf(G),S=sumOf(G,m,sid,pre);if(!S.on.length){toast("請先勾選這次到的人","bad");return}
  push({t:"in",gk:G.gk,key:m.k,st:sid,pids:S.on.map(function(p){return p[0]+"-"+p[3]})});
  toast("✓ "+stShort(sid)+"："+pnm(S.on[0])+(S.on.length>1?"＋"+(S.on.length-1)+" 位":"")+(note||"")+(OFF||(navigator.onLine===false)?"（網路斷了，先記在手機，回來自動補送）":""),"ok")}
@@ -254,8 +258,10 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  var us=d.querySelectorAll("[data-pu]");for(j=0;j<us.length;j++)us[j].onclick=function(){var a=this.getAttribute("data-pu").split("|");d.remove();askUndoP(a[0],a[1])}}
 /* ---------- 畫面 ---------- */
  function draw(){if(!V)return;var G=gOf(GK),h="";
+ if(LB.demo&&typeof demoNav==="function")h+=demoNav("小組長報到");   /* ★ 11-30 獨立示範入口：最上方回示範首頁 */
+ if(G&&!CTV&&G.stages.length)h+=alWrap(G);   /* ★ 12-01 未到警示：整頁最上面、固定一條 */
  if(V.demo)h+="<div class='demo' role='note'>"+esc(V.demoMsg||"")+"</div>";   /* ★ 11-22 示範模式橫幅（模組_小組長示範.gs） */
- if(typeof ckTrialBanner==="function")h+=ckTrialBanner(typeof bNow==="function"?bNow():0);   /* ★ 11-22 試用橫幅（12/25 11:00 正式啟用） */
+ if(!V.demo&&typeof ckTrialBanner==="function")h+=ckTrialBanner(typeof bNow==="function"?bNow():0);   /* ★ 11-22 試用橫幅（12/25 11:00 正式啟用） */
  if(typeof brpBtn==="function")h+=brpBtn();   /* ★ 11-21 mike：「我負責的名單｜回報系統」兩顆並列，兩邊都在最上面同一個位置 */
  h+="<div class='row' style='justify-content:space-between'><div><h1>"+esc(V.nm)+"</h1><div class='mut'>"+esc(V.label)+"</div></div><div class='row'><button onclick='dlMenu()'>下載／列印</button>"+(LB.s?"<button id='lgo' onclick='askOut()'>換人／登出</button>":"")+"</div></div>";
  if(V.groups.length>1){h+="<div class='seg' role='tablist'>";V.groups.forEach(function(g){h+="<button class='"+(g.gk===GK?"on":"")+"' data-gk='"+esc(g.gk)+"'>"+esc(g.gid)+(g.xl?"・"+esc(g.xl):"")+(g.ck?"":"（"+esc(g.role)+"）")+"</button>"});h+="</div>"}
@@ -264,7 +270,7 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  if(V.work&&V.work.length){h+="<h2>工作事項（動土工作分派）</h2>";V.work.forEach(function(w){h+="<div class='card'><b>"+esc(w.bu)+"・"+esc(w.zu)+"・"+esc(w.job)+"</b>"+(w.what?"<div>"+esc(w.what)+"</div>":"")+(w.note?"<div class='mut'>備註："+esc(w.note)+"</div>":"")+(w.same?"<div class='warn'>工作分派只寫姓名，報名名單有 "+w.same+" 位同名，請確認是不是您。</div>":"")+"</div>"})}
  if(!V.groups.length&&!(V.work&&V.work.length)&&!V.brp)h+="<div class='card'>目前沒有負責的名單。</div>";
  h+="<div class='mut' style='margin-top:16px'>資料時間 "+esc(V.at)+"・自動更新中。"+"有問題請在 LINE 的「參加12/26動土大典群組」提出。</div>";
- $("app").innerHTML=h;wire();if(CTV)ctWire();drawBar()}
+ $("app").innerHTML=h;wire();if(CTV)ctWire();drawBar();alFit()}
  /* ★ 11-22 寺方本人「小組長的事先聯絡名單請結合 報到系統，不另創EXCEL」（模組_事先聯絡.gs）：同一份組員名單逐一打電話、按 ✓ 已聯絡／聯絡不到／備註；
     寫入排隊（lctPut，每分鐘併入），同組另一位小組長看得到；60 秒內可以復原 */
  var CTV=0,CT=null,CTP={},CTU={},CTE="",CTT=null,CTB=0;
@@ -281,7 +287,7 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
   ctOrd().forEach(function(g){var L=CT.ct[g.gk];if(!L)return;var c=ctCnt(g),s0=(g.stages||[])[0];
    h+="<section class='card ctg'><h3 style='margin:0 0 4px'>"+(s0&&typeof ckSegTag==="function"?ckSegTag(s0.id,"",0)+" ":"")+esc(g.gid)+(g.xl?"・"+esc(g.xl):"")+"</h3>";
    h+="<div class='ctp' aria-live='polite'>已聯絡 <b>"+c.done+"／"+c.all+"</b>"+(c.no?"・聯絡不到 "+c.no:"")+"</div>"+(L.flag?"<div class='bodb'>⚠ 到期限還不到八成，請加緊聯絡</div>":"");
-   if(!L.w)h+="<div class='mut'>"+(CT.cred?"這一組由小組長聯絡，您看得到進度。":"只輸入姓名進來的只能看。要按「已聯絡」，請用個人小卡 QR、專屬連結或姓名＋電話進來。")+"</div>";
+   if(!L.w)h+="<div class='mut'>"+(CT.cred?"這一組由小組長聯絡，您看得到進度。":"只輸入姓名進來的只能看。要按「已聯絡」，請改輸入您的電話進來。")+"</div>";
    g.m.forEach(function(m){if(m.x)return;var x=ctX(g,m.k),rel=ctRel(m.k),cls=x.st==="ok"?" ok":(x.st==="no"?" no":""),id=esc(g.gk)+"|"+esc(m.k),u=CTU[(L.base)+"|"+m.k];
     h+="<div class='ctm"+cls+"'><div class='row' style='justify-content:space-between;gap:8px'><div class='nm'>"+esc(m.k)+" "+esc(m.nm)+(m.n>1?"<span class='mut' style='font-size:15px'>（一筆 "+m.n+" 位）</span>":"")+"</div>"+(m.ph?"<a class='btn tel' href='tel:"+esc(m.ph)+"' target='_top' aria-label='撥電話給 "+esc(m.nm)+"'>☎ 撥號</a>":"")+"</div>";
     h+="<details class='ctd'><summary>"+esc([rel?"同行："+rel:(m.n>1?"同行 "+(m.n-1)+" 位":""),m.rm||"",(g.kind==="火車"?"車廂 ":"車號 ")+(m.veh||"未排")].filter(function(z){return !!z}).join("・"))+"</summary>"+
@@ -305,26 +311,69 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
   a=document.querySelectorAll("[data-ctn]");for(i=0;i<a.length;i++)a[i].onclick=function(){var v=this.getAttribute("data-ctn").split("|"),k=v.pop(),gk=v.join("|");CTE=(CT.ct[gk]||{}).base+"|"+k;draw();var e=$("ctn_"+k);if(e)e.focus()};
   a=document.querySelectorAll("[data-ctsave]");for(i=0;i<a.length;i++)a[i].onclick=function(){var v=this.getAttribute("data-ctsave").split("|"),k=v.pop(),gk=v.join("|"),e=$("ctn_"+k);CTE="";ctSend(gk,k,{note:e?e.value:""})};
   a=document.querySelectorAll("[data-ctundo]");for(i=0;i<a.length;i++)a[i].onclick=function(){var bk=this.getAttribute("data-ctundo"),u=CTU[bk];if(!u)return;var k=bk.split("|").pop();ctSend(u.gk,k,{st:u.prev.st,note:u.prev.note},1)}}
- function drawGroup(G){var sid=stgOf(G),c=counts(G,sid),h="";
+ /* ★ 12-01 寺方本人「要，加紅色警示提醒」（模組_未到警示_1201.gs）：本組最上方「還有 N 位未到」。
+    算已處理：逐人報到（任何來源、含這支手機正在送的）、回報系統勾已上車／未到（有原因）／自行前往、本人勾、本人按今天自行前往。 */
+ var ALSKEW=0,ALOPEN={},ALT=null;
+ function alNow(){return Date.now()+ALSKEW}
+ function alMetaOf(sid){return (V&&V.al&&V.al.m&&V.al.m[sid])||null}
+ function alStarted(sid){if(V&&V.demo)return true;var M=alMetaOf(sid);return !!(M&&M.from!==null&&M.from!==undefined&&alNow()>=M.from)}
+ function alDone(v){return !!v&&v!=="l"}
+ function alMissing(G,sid){var H=(V&&V.al&&V.al.h&&V.al.h[sid])||{},L=[],n=0;
+  G.m.forEach(function(m){if(m.x)return;var uk=m.pk||m.k,names=[];
+   if(m.pp&&m.pp.length)m.pp.forEach(function(p){var v=H[uk+"|"+p[0]];if(pst(m,sid,p[0])||alDone(v))return;names.push(pnm(p)+(v==="l"?"（說會晚到）":""))});
+   else{var w=H[uk+"|0"];if(!eff(G,m,sid).done&&!alDone(w))names.push(m.nm+(w==="l"?"（說會晚到）":""))}
+   if(names.length){n+=names.length;L.push({m:m,names:names})}});
+  return {n:n,L:L}}
+ function alCount(at){if(at===null||at===undefined)return "";var d=Math.ceil((at-alNow())/60000);if(d>10)return "";return d>0?"距出發 "+d+" 分鐘":"已過出發時間"}
+ function alHtml(G,sid){if(!sid||!G.stages.length||!alStarted(sid))return "";var X=alMissing(G,sid),any=0;
+  G.m.forEach(function(m){if(!m.x)any=1});if(!any)return "";
+  if(!X.n)return "<div class='alok' role='status'>✓ 本組到齊／已回報</div>";
+  var M=alMetaOf(sid),cd=alCount(M?M.at:null),k=G.gk+"|"+sid,open=!!ALOPEN[k];
+  var names=[];X.L.forEach(function(r){names=names.concat(r.names)});
+  return "<div class='alb"+(cd?" soon":"")+"' role='alert'><button class='alh' data-algo='1'>⚠ 還有 "+X.n+" 位未到"+(cd?"・"+cd:"")+"<span>"+esc(names.join("、"))+"</span></button>"+
+   "<button class='alt' data-alt='"+esc(k)+"' aria-expanded='"+(open?"true":"false")+"'>"+(open?"收合 ▴":"電話 ▾")+"</button></div>"}
+ function alList(G,sid){if(!sid||!G.stages.length||!alStarted(sid))return "";var X=alMissing(G,sid),k=G.gk+"|"+sid,open=!!ALOPEN[k];
+  if(!X.n||!open)return "";var h="<div class='allist'>";
+  X.L.forEach(function(r){h+="<div class='alrow'><div class='grow'>"+esc(r.names.join("、"))+"<small>"+esc(r.m.nm)+" 這一筆"+(r.m.rm?"・"+esc(r.m.rm):"")+"</small></div>"+(r.m.ph?"<a class='btn tel' href='tel:"+esc(r.m.ph)+"' target='_top' aria-label='撥電話給 "+esc(r.m.nm)+"'>☎ 撥電話</a>":"<small>沒有電話</small>")+"</div>"});
+  return h+"</div>"}
+ function alWrap(G){var sid=stgOf(G);return "<div class='alsticky' id='alb'>"+alHtml(G,sid)+"</div><div id='alls'>"+alList(G,sid)+"</div>"}
+ function alFit(){var e=$("alb");try{document.documentElement.style.setProperty("--alh",(e?e.offsetHeight:0)+"px")}catch(x){}}
+ function alWire(){var G=gOf(GK);if(!G)return;var sid=stgOf(G),a=document.querySelectorAll("[data-algo]"),i;
+  for(i=0;i<a.length;i++)a[i].onclick=function(){FIL="no";draw();window.scrollTo(0,0)};
+  a=document.querySelectorAll("[data-alt]");for(i=0;i<a.length;i++)a[i].onclick=function(){var k=this.getAttribute("data-alt");ALOPEN[k]=!ALOPEN[k];draw();if(ALOPEN[k])window.scrollTo(0,0)};alFit()}
+ /* 只重畫警示那兩塊（倒數、開始報到的那一刻），不打斷下面正在勾的格子 */
+ function alTick(){if(!V||document.visibilityState!=="visible")return;var G=gOf(GK),e=$("alb"),l=$("alls");if(!G||!e||!G.stages.length)return;var sid=stgOf(G);e.innerHTML=alHtml(G,sid);if(l)l.innerHTML=alList(G,sid);alWire()}
+ /* 只有「現在看的這一段正式報到已經開始」才每分鐘重讀（開始前完全不打後台）；回報系統面板開著時由面板自己更新 */
+ function alStartTick(){if(ALT)return;var n=0;ALT=setInterval(function(){n++;alTick();if(n%2||!V||SEND||document.visibilityState!=="visible")return;var d=$("brp");if(d&&d.style.display==="block")return;var G=gOf(GK);if(G&&G.stages.length&&alStarted(stgOf(G))&&!V.demo)load(1)},30000)}
+ /* ★ 12-01 報到測試：這一段沒有報到階段的組（12/25 下午接駁 b25pm：st:[]）原本照畫勾選框和「上車報到」鈕，按了後台只會回「沒有這個報到階段」
+    → 只列名單、房號、撥電話，寫清楚不用在這裡勾。 */
+ function drawNoStage(G){var h="<div class='sticky'><div id='bar' class='mut' role='status'></div><div class='mut'>"+esc(G.kind)+"・"+esc(G.gid)+(G.veh?"・"+esc(G.veh):"")+"・"+esc(G.role)+"</div></div>",n=0;
+ G.m.forEach(function(m){if(!m.x)n+=(m.pp&&m.pp.length)?m.pp.length:m.n});
+ h+="<div class='warn'>"+(G.xl?"「"+esc(G.xl)+"」":"這一段")+"<b>不用在手機勾報到</b>，上車由遊覽車小組長點名。下面的名單供您帶人、撥電話（共 "+n+" 人）。</div><div class='card'>";
+ G.m.forEach(function(m){var names=(m.pp&&m.pp.length)?m.pp.map(pnm).join("、"):(m.ps&&m.ps.length?"同行："+m.ps.join("、"):"");
+  h+="<div class='mem'><div class='grow'><div class='nm'>"+esc(m.nm)+"</div><div class='mut'>"+esc(names)+"</div><div class='mut'>"+esc(m.rm||"")+"</div>"+(m.ph?"<a class='btn tel' href='tel:"+esc(m.ph)+"' target='_top' aria-label='撥電話給 "+esc(m.nm)+"'>☎ 撥電話</a>":"")+"</div></div>"});
+ return h+"</div>"}
+ function drawGroup(G){if(!G.stages.length)return drawNoStage(G);var sid=stgOf(G),c=counts(G,sid),h="";
  h+="<div class='sticky'><div id='bar' class='mut' role='status'></div><div class='mut'>"+esc(G.kind)+"・"+esc(G.gid)+(G.veh?"・"+esc(G.veh):"")+"・"+esc(G.role)+"</div>";
  h+="<div class='seg'>";G.stages.forEach(function(s){h+="<button class='"+(s.id===sid?"on":"")+"' data-st='"+esc(s.id)+"'>"+esc(s.nm)+"</button>"});h+="</div>";
  h+="<div class='stats' aria-live='polite'>本組 "+c.n+" 人，已到 <span class='a'>"+c.a+"</span>、未到 <span class='m'>"+c.k+"</span></div>";
  h+="<div class='mut'>"+c.rg+" 筆報名，已到 "+c.ra+" 筆</div>";
  if(G.xl)h+="<div class='mut'>兼任：只在「"+esc(G.xl)+"」這一段、只有坐 "+esc(G.veh||"這台車")+" 的組員。</div>";
  if(G.xn)G.xn.forEach(function(x){if(x.st.indexOf(sid)>=0)h+="<div class='mut'>"+esc(x.t)+"</div>"});
- if(G.ck)h+="<div style='margin-top:6px'><button class='pri scan' onclick='scanOpen()'>📷 開鏡頭掃組員小卡 QR</button><label class='btn scan2'>🖼 從相片選取／拍照<input type='file' accept='image/*' capture='environment' aria-label='從相片選取或拍照掃 QR' onchange='photo(this)'></label></div><div id='smsg' class='mut'></div>";   /* ★ 11-22 寺方本人「點選qr code只能讀取圖片，不能開啟鏡頭掃描」：先開後鏡頭即時掃（scanOpen），相片／拍照留著當第二個選項 */
- else h+="<div class='warn'>"+(G.role==="小組長"||G.xl?"只輸入姓名進來的只能看名單。要替組員報到，請重新輸入姓名與電話進來（或掃您自己個人小卡上的 QR）。":"這一組由「"+esc(G.ln||"小組長")+"」負責報到，您看得到進度。")+"</div>";
+ /* ★ 寺方本人 12-01「全部報到改點選、不用掃描」：拿掉掃組員小卡的鈕。組員自己用手機在網站報到；沒有手機的，小組長在下面名單點選 */
+ if(G.ck)h+="<div class='mut' style='margin-top:6px'>組員用自己的手機在網站輸入電話、按自己的報到。沒有手機的組員，請在下面名單直接點選代為報到。</div>";
+ else h+="<div class='warn'>"+(G.role==="小組長"||G.xl?"只輸入姓名進來的只能看名單。要替組員報到，請改輸入您的電話進來。":"這一組由「"+esc(G.ln||"小組長")+"」負責報到，您看得到進度。")+"</div>";
  h+="<div class='tabs'><button data-f='all' class='"+(FIL==="all"?"on":"")+"'>全部</button><button data-f='no' class='"+(FIL==="no"?"on":"")+"'>未到</button><button data-f='ok' class='"+(FIL==="ok"?"on":"")+"'>已到</button></div></div>";
  h+="<div class='card'>";var shown=0,isH=sid==="h25",ML=isH?rmSort(G.m):G.m,lastRm=null,rmN={};
  if(isH)ML.forEach(function(m){var r=rmOf(m);rmN[r]=(rmN[r]||0)+(m.x?0:(m.n||0))});
  ML.forEach(function(m){if(isH&&rmOf(m)!==lastRm){lastRm=rmOf(m);h+="<div class='rmh'>🛏 "+esc(lastRm)+"　<span class='mut'>共 "+rmN[lastRm]+" 人</span></div>"}var e=m.x?{done:0}:eff(G,m,sid);if(FIL==="no"&&(e.done||m.x))return;if(FIL==="ok"&&!e.done)return;shown++;
   if(m.pp&&m.pp.length&&!m.x){var all=m.pp.every(function(p){return !!pst(m,sid,p[0])});if(FIL==="no"&&all){shown--;return}if(FIL==="ok"&&!all&&!m.pp.some(function(p){return !!pst(m,sid,p[0])})){shown--;return}
-   h+="<div class='mem pmem'><div class='grow'><div class='nm'>"+esc(m.nm)+"</div>"+(isH?"<div class='rmb'>房號：<b>"+esc(rmOf(m))+"</b></div>":"")+"<div class='mut'>"+m.pp.length+" 人"+(!isH&&m.rm?"・"+esc(m.rm):"")+(m.leg?"・"+esc(m.leg):"")+(m.dup?"・已算在 "+esc(m.dup):"")+(m.ph&&!all?"・<a href='tel:"+esc(m.ph)+"' target='_top'>☎ 撥電話</a>":"")+"</div>"+(m.pb?"<div class='warn'>"+esc(m.pb)+"</div>":"")+pcard(G,m,sid,"pl",null,false)+"</div></div>";return}
+   h+="<div class='mem pmem'><div class='grow'><div class='nm'>"+esc(m.nm)+"</div>"+(isH?"<div class='rmb'>房號：<b>"+esc(rmOf(m))+"</b></div>":"")+"<div class='mut'>"+m.pp.length+" 人"+(!isH&&m.rm?"・"+esc(m.rm):"")+(m.leg?"・"+esc(m.leg):"")+(m.dup?"・已算在 "+esc(m.dup):"")+"</div>"+(m.ph&&!all?"<a class='btn tel' href='tel:"+esc(m.ph)+"' target='_top' aria-label='撥電話給 "+esc(m.nm)+"'>☎ 撥電話</a>":"")+(m.pb?"<div class='warn'>"+esc(m.pb)+"</div>":"")+pcard(G,m,sid,"pl",null,false)+"</div></div>";return}
   h+="<div class='mem'><div class='grow'><div class='nm'>"+esc(m.nm)+"</div>";
   if(m.ps&&m.ps.length)h+="<div class='mut'>同行："+esc(m.ps.join("、"))+"</div>";
   if(isH)h+="<div class='rmb'>房號：<b>"+esc(rmOf(m))+"</b></div>";
   h+="<div class='mut'>"+m.n+" 人"+(!isH&&m.rm?"・"+esc(m.rm):"")+(m.leg?"・"+esc(m.leg):"")+(m.dup?"・已算在 "+esc(m.dup):"")+"</div>";
-  if(m.x)h+="<span class='chip c-pend'>不在報到名單（法師），請口頭點名</span>";
+  if(m.x)h+="<span class='chip c-pend'>"+((m.vol||/^志工[0-9]+$/.test(String(m.k)))?"志工（沒有動土報名）：B／C 段由車長、火車由小組長在「回報系統」點名":"不在報到名單（法師），請口頭點名")+"</span>";
   else if(e.done)h+="<span class='chip "+(e.pend?"c-pend":"c-ok")+"'>"+(e.pend?"送出中 ":"已到 ")+esc(hm(e.t))+"・實到 "+esc(e.n)+" 位"+(e.pend?"":"・"+esc(e.by))+"</span>";
   else h+="<span class='chip c-no'>"+(e.pend?"撤銷送出中":"未到")+"</span>";
   h+="</div><div class='acts'>";
@@ -336,6 +385,7 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  function wire(){var a=document.querySelectorAll("[data-gk]"),i;for(i=0;i<a.length;i++)a[i].onclick=function(){GK=this.getAttribute("data-gk");draw()};
  a=document.querySelectorAll("[data-st]");for(i=0;i<a.length;i++)a[i].onclick=function(){STG[GK]=this.getAttribute("data-st");draw()};
  a=document.querySelectorAll("[data-f]");for(i=0;i<a.length;i++)a[i].onclick=function(){FIL=this.getAttribute("data-f");draw()};
+ alWire();
  a=document.querySelectorAll("[data-in]");for(i=0;i<a.length;i++)a[i].onclick=function(){askN(this.getAttribute("data-in"),0)};
  a=document.querySelectorAll("[data-fix]");for(i=0;i<a.length;i++)a[i].onclick=function(){askN(this.getAttribute("data-fix"),1)};
  a=document.querySelectorAll("[data-undo]");for(i=0;i<a.length;i++)a[i].onclick=function(){askUndo(this.getAttribute("data-undo"))};
@@ -361,8 +411,8 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  push({t:"in",gk:G.gk,key:m.k,st:sid,n:n,force:fix?1:0});toast((fix?"已更正 ":"✓ ")+m.nm+(fix?"：實到 ":" 報到完成：實到 ")+n+" 位"+(note||"")+(OFF||(navigator.onLine===false)?"（網路斷了，先記在手機，回來自動補送）":""),"ok")}
  function opId(){return dev()+"-"+Date.now().toString(36)+"-"+Math.floor(Math.random()*1e9).toString(36)}
  function push(op){op.id=opId();op.at=nowS();op.dev=dev();Q.push(op);qSave();draw();flush()}
- function qSave(){ls("ldr_q",Q.length?JSON.stringify(Q.map(function(q){var o={},k;for(k in q)if(k!=="nm")o[k]=q[k];return o})):null)}
- function qLoad(){try{var a=JSON.parse(ls("ldr_q")||"[]");if(a&&a.length)Q=a}catch(e){}}
+ function qSave(){ls(LB.demo?"ldr_qdemo":"ldr_q",Q.length?JSON.stringify(Q.map(function(q){var o={},k;for(k in q)if(k!=="nm")o[k]=q[k];return o})):null)}
+ function qLoad(){try{var a=JSON.parse(ls(LB.demo?"ldr_qdemo":"ldr_q")||"[]");if(a&&a.length)Q=a}catch(e){}}
  function later(){var ms=RETRY[Math.min(TRY,RETRY.length-1)];TRY++;if(RT)clearTimeout(RT);RT=setTimeout(function(){RT=null;flush()},ms)}
  function flush(){if(SEND||!Q.length)return;var gk=Q[0].gk,batch=Q.filter(function(q){return q.gk===gk}).slice(0,40),o=cred();o.gk=gk;
  o.ops=batch.map(function(q){return {id:q.id,t:q.t,key:q.key,st:q.st,n:q.n,force:q.force,was:q.was,why:q.why,dev:q.dev,pids:q.pids}});SEND=Date.now();var wasOff=OFF;
@@ -377,59 +427,7 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  function(e){SEND=0;OFF=1;drawBar();later()})}
  function drop(id){for(var i=0;i<Q.length;i++)if(Q[i].id===id){Q.splice(i,1);return}}
  window.addEventListener("online",function(){TRY=0;flush()});window.addEventListener("offline",function(){OFF=1;drawBar()});
-/* ---------- 掃 QR（拍照：Apps Script 網頁不給開即時鏡頭，用手機相機拍一張再解） ---------- */
- var BD;function bd(){if(BD!==undefined)return BD;BD=null;try{if(typeof window.BarcodeDetector==="function")BD=new window.BarcodeDetector({formats:["qr_code"]})}catch(e){BD=null}return BD}
- var JQ=0,JQW=[];function jsqr(cb){if(typeof window.jsQR==="function"){cb(true);return}JQW.push(cb);if(JQ===1)return;JQ=1;
- var done=function(g){if(JQ!==1)return;JQ=g?2:0;var w=JQW.splice(0);w.forEach(function(f){try{f(g)}catch(e){}})};
- /* ★ 11-22 寺方本人同意存一份在自己的系統：先載建寺網站上的 jsQR 1.4.0（site/vendor），載不到才用 jsdelivr */
- var srcs=["https://building.baoyan.org.tw/vendor/jsQR-1.4.0.js","https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"],ld=function(i){if(i>=srcs.length){done(false);return}var s=document.createElement("script");s.src=srcs[i];s.onload=function(){if(typeof window.jsQR==="function")done(true);else ld(i+1)};s.onerror=function(){ld(i+1)};document.head.appendChild(s)};ld(0);
- setTimeout(function(){done(typeof window.jsQR==="function")},10000)}
- function jq(cv){try{var c=cv.getContext("2d"),im=c.getImageData(0,0,cv.width,cv.height),r=window.jsQR(im.data,cv.width,cv.height,{inversionAttempts:"attemptBoth"});return r?String(r.data||""):""}catch(e){return ""}}
- function decode(cv,cb){var b=bd(),viaJ=function(had){jsqr(function(g){cb(g?jq(cv):(had?"":null))})};if(!b){viaJ(0);return}
- try{b.detect(cv).then(function(r){var t=r&&r[0]?String(r[0].rawValue||""):"";if(t)cb(t);else viaJ(1)},function(){viaJ(0)})}catch(e){viaJ(0)}}
- function frame(img,w,h,max,crop){var cw=w*crop,ch=h*crop,sx=(w-cw)/2,sy=(h-ch)/2,sc=Math.min(1,max/Math.max(cw,ch,1)),cv=document.createElement("canvas");
- cv.width=Math.max(1,Math.round(cw*sc));cv.height=Math.max(1,Math.round(ch*sc));cv.getContext("2d").drawImage(img,sx,sy,cw,ch,0,0,cv.width,cv.height);return cv}
- /* ★ 11-22 即時鏡頭掃 QR：後鏡頭（facingMode environment）＋BarcodeDetector；沒有（iPhone Safari）就 jsQR。
-    Apps Script 頁面（?p=ldr／?p=rpt）在 Google 的框框裡，瀏覽器不准開鏡頭（實測 featurePolicy camera＝false、NotAllowedError）→ 直接講清楚、給拍照／相片；
-    建寺網站版（ldr.html，頂層頁）就能即時掃。 */
- var CAM=null;
- function camOk(){try{if(window.top!==window&&document.featurePolicy&&!document.featurePolicy.allowsFeature("camera"))return 0}catch(e){}return !!(window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)}
- function camErrTxt(e){var n=e&&e.name||"",ios=/iPhone|iPad|iPod/.test(navigator.userAgent||"");if(/Line.[0-9]|FBAN|FBAV|Instagram/i.test(navigator.userAgent||""))return "這個 App 內建的瀏覽器不能開相機。請按右上角「⋯」→「用 Safari／Chrome 開啟」，再掃一次；或用下面「拍照」。";
-  if(n==="NotAllowedError"||n==="SecurityError"||n==="PermissionDeniedError")return ios?"這支 iPhone 沒有允許網頁用相機。請到「設定 › Safari › 相機」選「允許」，再按一次「開鏡頭掃」；或先用下面「拍照」。":"這支手機沒有允許網頁用相機。請按網址列左邊的鎖頭 › 權限 › 相機 › 允許，再按一次「開鏡頭掃」；或先用下面「拍照」。";
-  if(n==="NotFoundError"||n==="OverconstrainedError")return "這支手機找不到可以用的鏡頭。請用下面「拍照」或「從相片選取」。";if(n==="NotReadableError")return "鏡頭被別的 App 占用中（例如相機、視訊）。請先關掉那個 App 再試一次。";return "鏡頭打不開。請用下面「拍照」或「從相片選取」。"}
- function scanOpen(){camClose();var d=document.createElement("div");d.id="cam";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","掃組員小卡 QR");var ok=camOk();
-  d.innerHTML="<div class='camin'><div class='camhd'><b>📷 對準組員小卡上的 QR</b><button id='camx'>關閉</button></div>"+(ok?"<video id='camv' playsinline muted autoplay></video>":"")+
-  "<div id='camm' class='camm "+(ok?"mut":"warn")+"' role='status'>"+(ok?"正在開後鏡頭…第一次會問可不可以用相機，請按「允許」。":"這個網址在 Google 的框框裡，瀏覽器不准開即時鏡頭。請用下面「拍照」（會開相機拍一張）或「從相片選取」。")+"</div>"+
-  "<div class='camalt'><label class='btn'>📸 拍照<input type='file' accept='image/*' capture='environment' aria-label='拍照掃 QR' onchange='camClose();photo(this)'></label><label class='btn'>🖼 從相片選取<input type='file' accept='image/*' aria-label='從相片選取 QR' onchange='camClose();photo(this)'></label></div></div>";
-  document.body.appendChild(d);$("camx").onclick=camClose;if(!ok)return;
-  navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}}).then(function(st){if(!$("cam")){st.getTracks().forEach(function(t){t.stop()});return}
-   CAM={st:st,on:1,t0:Date.now()};var v=$("camv");v.srcObject=st;try{var pp=v.play();if(pp&&pp.catch)pp.catch(function(){})}catch(e){}var m=$("camm");m.className="camm mut";m.textContent="把 QR 放在畫面中間，掃到會自動停下來。";camLoop()},
-  function(e){var m=$("camm");if(m){m.className="camm warn";m.textContent=camErrTxt(e)}var v=$("camv");if(v)v.remove()})}
- function camDec(cv,cb){var b=bd();if(b){try{b.detect(cv).then(function(r){cb(r&&r[0]?String(r[0].rawValue||""):"")},function(){cb("")})}catch(e){cb("")}return}jsqr(function(g){cb(g?jq(cv):null)})}
- function camLoop(){if(!CAM||!CAM.on)return;var v=$("camv");if(!v||v.readyState<2||!v.videoWidth){setTimeout(camLoop,200);return}
-  camDec(frame(v,v.videoWidth,v.videoHeight,960,1),function(c){if(!CAM||!CAM.on)return;if(c){camClose();smsg("");gotCode(c);return}
-   if(c===null){var m=$("camm");if(m){m.className="camm warn";m.textContent="這支手機沒辦法解讀 QR（解碼工具載不下來，可能網路不通）。請用「拍照」或直接在名單上按「報到」。"}return}setTimeout(camLoop,250)})}
- function camClose(){if(CAM){CAM.on=0;try{CAM.st.getTracks().forEach(function(t){t.stop()})}catch(e){}CAM=null}var d=$("cam");if(d)d.remove()}
- document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible"&&CAM)camClose()});
- function smsg(t,bad){var e=$("smsg");if(e){e.textContent=t||"";e.className=bad?"warn":"mut"}}
- function photo(inp){var f=inp&&inp.files&&inp.files[0],u="";if(!f){smsg("沒有拿到照片（可能按了取消）。",1);return}smsg("正在讀照片裡的 QR…");
- var reset=function(){try{inp.value=""}catch(e){}try{if(u)URL.revokeObjectURL(u)}catch(e){}},img=new Image();u=URL.createObjectURL(f);
- img.onerror=function(){reset();smsg("這張照片打不開，請再拍一次，或直接在名單上按「報到」。",1)};
- img.onload=function(){var w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,tries=[[1280,1],[1280,0.55],[2400,1]],i=0;
-  var next=function(){if(i>=tries.length){reset();smsg("照片裡讀不到 QR。請再拍一次（QR 拍清楚、佔畫面一半左右、不要反光），或直接在名單上按「報到」。",1);return}
-   var t=tries[i++];decode(frame(img,w,h,t[0],t[1]),function(c){if(c===null){reset();smsg("這支手機沒辦法解讀 QR（工具載不下來，可能網路不通）。請直接在名單上按「報到」。",1);return}if(c){reset();smsg("");gotCode(c);return}next()})};next()};
- img.src=u}
-/* 掃到的內容 → 這一組的哪一位：小卡 QR（…#q=代碼，比前 12 字）／同行者小卡與舊通知單（BY|報名者鍵值|姓名）；不是這幾組的 → 問伺服器是哪一組 */
- function gotCode(c){var G=gOf(GK),k="",mate="",i=c.indexOf("q="),code="";
- if(i>=0){for(var j=i+2;j<c.length;j++){var ch=c.charAt(j);if(/[A-Za-z0-9_-]/.test(ch))code+=ch;else break}if(code.length>=20)k=V.qh[code.slice(0,12)]||""}
- else if(c.indexOf("BY|")===0){var sg=c.split("|");k=String(sg[1]||"").trim();mate=String(sg[2]||"").trim()}
- var hitG=null;if(k)V.groups.forEach(function(g){if(g.ck&&memOf(g,k))hitG=g});
- if(hitG){if(hitG.gk!==GK){GK=hitG.gk;draw()}var m=memOf(hitG,k);if(m.x){toast(m.nm+" 不在報到名單，請口頭點名","bad");return}
-  if(m.pp&&m.pp.length){openP(hitG,m,(mate&&mate!==m.nm)?mate:"");return}   /* 報到 v2：不再掃到就直接報到，先看一眼這一家人再按 */
-  var note=(mate&&mate!==m.nm)?"（同行者 "+mate+" 的小卡，照報名者這一筆）":"";doIn(hitG,m,m.n,0,note);return}
- smsg("這位不在您這一組，正在查是哪一組…");var o=cred();o.code=c;
- run("leaderWho",o,function(r){if(r&&r.mine&&r.gk){var g=gOf(r.gk),m=g&&memOf(g,r.k);if(m){GK=g.gk;draw();if(m.pp&&m.pp.length)openP(g,m,"");else doIn(g,m,m.n,0,"");smsg("");return}}
-  smsg((r&&r.msg)||"查不到這張 QR",1);toast((r&&r.msg)||"查不到這張 QR","bad",7000)},function(){smsg("網路不通，查不到是哪一組。",1)})}
+/* ---------- 掃 QR：★ 寺方本人 12-01「把自助及小組長點選掃qr code報到的功能關掉，因為用點選的比較合適大家」→ 整段拿掉（鏡頭、拍照、解碼工具都不再載） ---------- */
 /* ---------- 下載（前端產生，不再打伺服器；只送一筆紀錄） ---------- */
  function dlMenu(){var d=document.createElement("div");d.className="sheet";d.innerHTML="<div class='in'><div class='nm'>下載／列印</div><div class='mut'>名單"+(V.ph?"含組員電話，":"")+"請妥善保管，用完請刪除。</div><div class='row' style='margin-top:12px'><button class='pri grow' id='d1'>下載 Excel（CSV）</button></div><div class='row' style='margin-top:8px'><button class='grow' id='d2'>列印／存成 PDF</button></div><div class='row' style='margin-top:8px'><button class='grow' id='cxb'>關閉</button></div></div>";
  document.body.appendChild(d);$("cxb").onclick=function(){d.remove()};$("d1").onclick=function(){d.remove();dlCsv()};$("d2").onclick=function(){d.remove();dlPrint()}}
@@ -465,14 +463,14 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  function brpSeg(on,hq){if(hq===undefined)hq=V&&V.brp&&(V.brp.crew||[]).length>0;return "<div class='bseg' role='tablist' aria-label='切換畫面'><button role='tab' aria-selected='"+(!on)+"' class='"+(on?"":"on")+"' onclick='brpClose()'>📋 我負責的名單</button><button role='tab' aria-selected='"+(!!on)+"' class='"+(on?"on":"")+"' onclick='brpOpen()'>✅ 回報系統"+(hq?"（看板）":"")+"</button></div>"}
  function brpEl(){var d=$("brp");if(!d){d=document.createElement("div");d.id="brp";d.setAttribute("role","dialog");d.setAttribute("aria-label","回報系統");d.innerHTML="<div class='bin' id='bin'></div>";document.body.appendChild(d)}return d}
  function brpOpen(){brpEl().style.display="block";document.body.style.overflow="hidden";if(!BP)$("bin").innerHTML="<div class='card'>讀取中…</div>";if(typeof stopPoll==="function")stopPoll();brpLoad(0);brpPoll()}
- function brpClose(){var d=$("brp");if(d)d.style.display="none";if(typeof draw==="function"&&V)draw();document.body.style.overflow="";if(BPPOLL)clearInterval(BPPOLL);BPPOLL=null;if(V&&typeof startPoll==="function")startPoll()}
+ function brpClose(){var d=$("brp");if(d)d.style.display="none";if(typeof draw==="function"&&V)draw();document.body.style.overflow="";if(BPPOLL)clearInterval(BPPOLL);BPPOLL=null;if(BPAL)clearInterval(BPAL);BPAL=null;if(V&&typeof startPoll==="function")startPoll()}
  /* 自動更新：每 8 秒讀 Firebase 的版本號（公開、不含個資、不吃 Apps Script 同時執行數），有變才向後台抓；
     讀不到 Firebase 才退回每 30 秒向後台抓一次（60 位小組長每 15 秒直接打後台＝每秒 4 趟，會吃掉同時 30 個的上限）。
     面板開著時，負責人頁本身的輪詢先停（不重複打）；版本號變了先隨機等 0～6 秒再抓（60 支手機同一秒一起抓會擠爆同時執行數）。 */
  var BPFW="",BPFF=0,BPLL=0;
  function bPeek(){if(typeof FBV!=="string"||FBV.indexOf("http")!==0||typeof fetch!=="function"){BPFF++;return}
   fetch(FBV,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(v){if(!v||!v.w){BPFF++;return}BPFF=0;var w=String(v.w);if(BPFW&&w!==BPFW){BPFW=w;BPLL=Date.now();setTimeout(function(){brpLoad(1)},Math.floor(Math.random()*15000))}else BPFW=w},function(){BPFF++})}
- function brpPoll(){if(BPPOLL)clearInterval(BPPOLL);bPeek();BPPOLL=setInterval(function(){var d=$("brp");if(!d||d.style.display!=="block"||document.visibilityState!=="visible"||BPSEND||$("bsheet"))return;
+ function brpPoll(){if(BPPOLL)clearInterval(BPPOLL);if(BPAL)clearInterval(BPAL);BPAL=setInterval(function(){var d=$("brp");if(!d||d.style.display!=="block"||document.visibilityState!=="visible"||BPSEND||$("bsheet")||bTyping()||!alLive())return;brpLoad(1)},60000+Math.floor(Math.random()*5000));bPeek();BPPOLL=setInterval(function(){var d=$("brp");if(!d||d.style.display!=="block"||document.visibilityState!=="visible"||BPSEND||$("bsheet"))return;
   if(BPFF>=2){if(Date.now()-BPLL>=30000+BPJIT){BPLL=Date.now();brpLoad(1)}BPFF=BPFF>=6?2:BPFF;bPeek();return}bPeek()},8000)}
  /* ★ 11-23 M6 尖峰：版本號變了先隨機等 0～15 秒再抓（原 0～6 秒），讀不到 Firebase 時每支手機的間隔也錯開 0～20 秒，300 支不會擠同一秒 */
  var BPJIT=Math.floor(Math.random()*20000);
@@ -518,10 +516,10 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  /* ★ 11-22 本人按「我會晚到／今天自行前往」：小組長在名單上直接看到（模組_報到時段.gs） */
  function csChip(p){return p.cs?"<span class='chip c-cs'>"+(p.cs.indexOf("自行")>=0?"🚗 ":"🕒 ")+"本人說："+esc(p.cs)+"</span>":""}
  function meLine(p){if(!BP||!BP.self)return p.cs?"<div class='bme'>"+csChip(p)+"</div>":"";var t=csChip(p)+(p.me?"<span class='chip c-ok'>本人 ✓ 已按 "+esc(hm(p.me))+"</span>":"<span class='chip c-pend'>本人還沒按</span>");
-  if(p.s||p.me)t+="<span class='chip "+xCls(p.x)+"'>比對："+BPX[p.x]+"</span>";if(p.ck)t+="<span class='mut'>"+esc(hm(p.ck))+" 已掃碼報到（只是參考）</span>";return "<div class='bme'>"+t+"</div>"}
+  if(p.s||p.me)t+="<span class='chip "+xCls(p.x)+"'>比對："+BPX[p.x]+"</span>";if(p.ck)t+="<span class='mut'>"+esc(hm(p.ck))+" 已報到（只是參考）</span>";return "<div class='bme'>"+t+"</div>"}
  function xTxt(xc){if(!xc||!BP||!BP.self)return "";return "<div class='bx' role='status'>比對（小組長勾 × 本人自己按）：<b>兩邊一致 "+xc.ok+"</b>・本人還沒按 "+xc.lo+"・"+(xc.so?"<span class='bad'>":"<span>")+"本人說到了、小組長沒勾 "+xc.so+"</span>・兩邊都還沒勾 "+xc.no+(xc.sf?"・自行前往 "+xc.sf:"")+"</div>"}
  function xsHtml(L){if(!L||!L.length||!BP.self)return "";var h="<div style='margin-top:8px'><b>兩邊不一樣（"+L.length+"）</b></div>";
-  L.forEach(function(p){h+="<div class='bp'><span class='nm' style='font-size:17px'>"+esc(p.nm)+"</span> <span class='chip "+xCls(p.x)+"'>"+BPX[p.x]+"</span><div class='mut'>"+esc(p.gid)+"・"+esc(p.car)+(p.rm?"・房號 "+esc(p.rm):"")+(p.me?"・本人 "+esc(hm(p.me))+" 勾":"")+(p.ph?"・<a href='tel:"+esc(p.ph)+"' target='_top'>☎ 撥電話</a>":"")+"</div></div>"});return h}
+  L.forEach(function(p){h+="<div class='bp'><span class='nm' style='font-size:17px'>"+esc(p.nm)+"</span> <span class='chip "+xCls(p.x)+"'>"+BPX[p.x]+"</span><div class='mut'>"+esc(p.gid)+"・"+esc(p.car)+(p.rm?"・房號 "+esc(p.rm):"")+(p.me?"・本人 "+esc(hm(p.me))+" 勾":"")+(p.ph?" <a class='btn tel' href='tel:"+esc(p.ph)+"' target='_top'>☎ 撥電話</a>":"")+"</div></div>"});return h}
  /* ★ 11-22 20:2x 寺方本人「以時間軸排序…隨時間推進，未回報的項目反紅，以防呆」：時間軸依日期分組、照時間排；過了應回報時間還沒回報＝紅底紅框＋字樣 */
  var BPONLY=0,BPSKEW=0,BPSCR=0,BPDAY={};
  function bNow(){return (typeof window.BRPNOW==="number")?window.BRPNOW:Date.now()+BPSKEW}
@@ -546,8 +544,35 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
    if(!marked&&n===td){h+="<div class='bnow' id='bnowm'>🕒 現在 "+esc(bHM(now))+"</div>";marked=1}
    h+="</details>"});
   return "<details class='btl' open><summary>時間軸（點一段看名單、回報）</summary>"+h+"</details>"}
- function brpDraw(){if(!BP)return;var h="<div class='bhd'>"+brpSeg(1)+(typeof ckTrialBanner==="function"?ckTrialBanner(bNow()):"");
+ /* ★ 12-01 寺方本人「要，加紅色警示提醒」：每張卡最上方「本組／本車／本分院還有 N 位未到、M 組沒回報」（模組_未到警示_1201.gs 算好帶來） */
+ var BPAL=null,BPALOPEN={};
+ function alLive(){if(!BP||BP.demo)return false;var now=bNow();return (BP.units||[]).some(function(u){return u.al&&u.al.from!==null&&u.al.from!==undefined&&now>=u.al.from})}
+ function alScope(u){return u.lv==="車"?"本車":(u.lv==="組"?"本組":(u.lv==="指揮中心"?"全部":"本分院"))}
+ function alData(u){if(u.al)return u.al;if(!BP.demo||!u.ps||!u.mark)return null;   /* 示範：照示範名單上還沒勾的 */
+  var p=u.ps.filter(function(x){return !x.s&&!x.me});return {from:0,at:null,n:p.length,p:p}}
+ function alB(u,ix){var a=alData(u);if(!a||u.locked)return "";var now=bNow();if(!BP.demo&&!(a.from!==null&&a.from!==undefined&&now>=a.from))return "";
+  var sc=alScope(u),nr=a.nr?a.nr+" "+a.nrl+"沒回報":"";
+  if(!a.n&&!nr)return "<div class='alok' role='status'>✓ "+sc+"到齊／已回報</div>";
+  var cd="";if(a.n&&a.at!==null&&a.at!==undefined){var d=Math.ceil((a.at-now)/60000);if(d<=10)cd=d>0?"距出發 "+d+" 分鐘":"已過出發時間"}
+  var key=BP.sid+"|"+u.lv+"|"+u.tg,open=BPALOPEN[key]===undefined?(a.n>0&&a.n<=3):BPALOPEN[key];
+  var head="⚠ "+sc+(a.n?"還有 "+a.n+" 位未到":"全部到齊")+(nr?"、"+nr:"")+(cd?"・"+cd:"");
+  var h="<div class='alb"+(cd?" soon":"")+"' role='alert'><button class='alh' data-bal='"+esc(key)+"' data-open='"+(open?1:0)+"'>"+esc(head)+"<span>"+esc(a.p.map(function(x){return x.nm}).join("、"))+"</span></button>";
+  if(a.n)h+="<button class='alt' data-bal='"+esc(key)+"' data-open='"+(open?1:0)+"' aria-expanded='"+(open?"true":"false")+"'>"+(open?"收合名單 ▴":"看名單、撥電話 ▾")+"</button>";
+  h+="</div>";
+  if(open&&a.p.length){h+="<div class='allist'>";a.p.forEach(function(x){h+="<div class='alrow'><div class='grow'>"+esc(x.nm)+(x.late?"（說會晚到）":"")+"<small>"+esc(x.gid||"")+"</small></div>"+(x.ph?"<a class='btn tel' href='tel:"+esc(x.ph)+"' target='_top' aria-label='撥電話給 "+esc(x.nm)+"'>☎ 撥電話</a>":"<small>沒有電話</small>")+"</div>"});
+   if(a.n>a.p.length)h+="<div class='alrow'><small>另外還有 "+(a.n-a.p.length)+" 位，請看下面名單</small></div>";h+="</div>"}
+  return h}
+ /* 固定表頭那一條：先車長、再領隊／指揮中心、再小組那張有未到的卡 */
+ function alTop(){var L=BP.units||[],i,ix=-1,a=null,now=bNow();for(i=0;i<L.length;i++){var x=alData(L[i]);if(!x||L[i].locked)continue;if(!BP.demo&&!(x.from!==null&&x.from!==undefined&&now>=x.from))continue;if(x.n||x.nr){ix=i;a=x;break}if(ix<0){ix=i;a=x}}
+  if(ix<0)return "";var u=L[ix],sc=alScope(u);if(!a.n&&!a.nr)return "<div class='alok' role='status'>✓ "+sc+"到齊／已回報</div>";
+  var cd="";if(a.n&&a.at!==null&&a.at!==undefined){var d=Math.ceil((a.at-now)/60000);if(d<=10)cd=d>0?"距出發 "+d+" 分":"已過出發時間"}
+  var t="⚠ "+sc+(a.n?"還有 "+a.n+" 位未到":"全部到齊")+(a.nr?"、"+a.nr+" "+a.nrl+"沒回報":"");
+  return "<div class='alb"+(cd?" soon":"")+"' role='alert'><button class='alh' data-algoix='"+ix+"'>"+esc(t)+"<span>"+esc((cd?cd+"　":"")+a.p.map(function(x){return x.nm}).join("、"))+"</span></button></div>"}
+ function alBWire(){var g=document.querySelectorAll("#bin [data-algoix]"),j;for(j=0;j<g.length;j++)g[j].onclick=function(){var ix=Number(this.getAttribute("data-algoix")),u=BP.units[ix];BPALOPEN[BP.sid+"|"+u.lv+"|"+u.tg]=true;brpDraw();var e=$("alu"+ix),w=$("brp");if(e&&w){var h=document.querySelector("#bin .bhd");w.scrollTop+=e.getBoundingClientRect().top-w.getBoundingClientRect().top-(h?h.offsetHeight:0)-4}};
+var a=document.querySelectorAll("#bin [data-bal]"),i;for(i=0;i<a.length;i++)a[i].onclick=function(){var k=this.getAttribute("data-bal");BPALOPEN[k]=this.getAttribute("data-open")!=="1";var b=$("brp").scrollTop;brpDraw();$("brp").scrollTop=b}}
+ function brpDraw(){if(!BP)return;var h=(LB.demo&&typeof demoNav==="function")?demoNav("回報系統（車長點名）",1):"";   /* ★ 11-30 示範：回示範首頁、橫幅放在頂端固定區外面（固定區只留切換鈕＋這一段，不擋內容） */
   if(BP.demo)h+="<div class='demo' role='note'>"+esc(BP.demoMsg||"")+"</div>";   /* ★ 11-22 示範模式橫幅（模組_小組長示範.gs） */
+  h+="<div class='bhd'>"+brpSeg(1)+alTop()+(!BP.demo&&typeof ckTrialBanner==="function"?ckTrialBanner(bNow()):"");
   var tlh=(BP.tl&&BP.tl.length)?bTl():"";   /* 時間軸放在頂端固定區外面（固定區只留切換鈕＋這一段＋送出狀態，不擋內容） */
   if(!tlh){h+="<label class='mut' for='bstg'>趟次</label><select id='bstg' class='sgsel sg-"+esc(BP.sid)+"' onchange='BPS=this.value;BP.rv=&quot;&quot;;brpLoad(0)'>";BP.stages.forEach(function(s){h+="<option value='"+esc(s.id)+"'"+(s.id===BP.sid?" selected":"")+">"+esc(s.nm)+"</option>"});h+="</select>"}
   if(typeof ckSegTag==="function"){var ci=bTlIt();h+="<div style='margin:6px 0'>"+ckSegTag(BP.sid,ci&&ci.abc?ci.abc:"",1,ci?ci.hm||null:null)+(ci&&bOd(ci)?" <span class='bodl'>⚠ 逾時未回報（"+esc(bHM(ci.due))+" 應回報）</span>":"")+"</div>"}   /* ★ 11-22 每一段自己的顏色＋編號＋文字（模組_報到時段.gs） */
@@ -555,13 +580,13 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
   if(!BP.units.length)h+="<div class='card'>這一趟您沒有要回報的車或小組。</div>";
   BP.units.forEach(function(u,ix){h+=uHtml(u,ix)});
   h+="<div class='mut' style='margin-top:16px'>資料時間 "+esc(BP.at)+"・有人回報就自動更新。有問題請在 LINE 的「參加12/26動土大典群組」提出。</div>";
-  $("bin").innerHTML=h;bWire();bBar();
+  $("bin").innerHTML=h;bWire();bBar();alBWire();
   var bo=$("bonly");if(bo)bo.onchange=function(){BPONLY=bo.checked?1:0;brpDraw()};
   Array.prototype.forEach.call(document.querySelectorAll("#bin .btli"),function(b){b.onclick=function(){BPS=b.getAttribute("data-sid");BP.rv="";brpLoad(0)}});
   Array.prototype.forEach.call(document.querySelectorAll("#bin details.btld"),function(d){d.addEventListener("toggle",function(){BPDAY[d.getAttribute("data-day")]=d.open})});
   if(!BPSCR){BPSCR=1;var m=$("bnowm");if(m&&m.scrollIntoView)try{m.scrollIntoView({block:"center"})}catch(e){}}}
  function bBar(){var b=$("bbar");if(!b)return;var q=bq(),t="";if(q)t=(BPSEND?"⏳ 送出中，請稍候…":"⚠ 網路不穩，還沒送到。已記在這支手機，會自動再送（第 "+(BPTRY+1)+" 次），這一頁先不要關。");b.textContent=t;b.className=q&&!BPSEND?"warn":"mut";b.style.display=t?"block":"none"}
- function uHtml(u,ix){var h="<h2>"+esc(u.title)+"</h2>";
+ function uHtml(u,ix){var h="<h2 id='alu"+ix+"'>"+esc(u.title)+"</h2>"+alB(u,ix);
   if(u.locked)return h+"<div class='card'><div class='warn'>"+esc(u.msg)+"</div></div>";
   if(u.lv==="交通自理")return h+shHtml(u);
   if(u.mark)return h+markHtml(u,ix);
@@ -569,7 +594,7 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
   return h+sumHtml(u,ix)}
  function shHtml(u){var S=u.sh||{},L=S.ps||[],h="<div class='card'><div class='mut'>12/25 自己到飯店、不搭大會火車與遊覽車的人（唯讀名單）・報到時間 "+esc(S.tm||"待公告")+(S.who?"・負責人 "+esc(S.who):"")+"</div><div class='bcnt'>"+L.length+" 筆、"+(S.n||0)+" 人</div>";
   if(!L.length)h+="<div class='mut'>這家飯店沒有交通自理的人。</div>";
-  L.forEach(function(p){h+="<div class='bp'><div class='nm'>"+esc(p.nm)+"</div><div class='mut'>"+esc(p.k)+"・"+p.n+" 人"+(p.rm?"・房號 "+esc(p.rm):"")+(p.ph?"・<a href='tel:"+esc(p.ph)+"' target='_top'>☎ "+esc(p.ph)+"</a>":"")+"</div></div>"});
+  L.forEach(function(p){h+="<div class='bp'><div class='nm'>"+esc(p.nm)+"</div><div class='mut'>"+esc(p.k)+"・"+p.n+" 人"+(p.rm?"・房號 "+esc(p.rm):"")+(p.ph?" <a class='btn tel' href='tel:"+esc(p.ph)+"' target='_top'>☎ "+esc(p.ph)+"</a>":"")+"</div></div>"});
   return h+"</div>"}
  function odBanner(u){var ci=bTlIt();return (ci&&!u.last&&ci.due!=null&&bNow()>=ci.due)?"<div class='bodb' role='alert'>⚠ 逾時未回報（"+esc(bHM(ci.due))+" 應回報）：請盡快勾選送出</div>":""}
  function pvBanner(u,d){if(!BP.pv||u.last)return "";var n=u.ps.filter(function(p){return !p.s&&!d[p.pk]&&p.pv==="u"}).length;if(!n)return "";var lb=(typeof ckSegLb==="function")?ckSegLb(BP.pv,"",null):BP.pv;
@@ -578,9 +603,9 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
   h+="<div class='bcnt' aria-live='polite'>"+cTxt(c)+"</div><div class='mut'>"+lastTxt(u.last)+"</div>"+xTxt(u.xc);
   if(u.xg){h+="<div style='margin-top:6px'><b>本車兼任小組長</b></div>";u.xg.forEach(function(g){h+=tile(g.gid+"（"+g.ln+"）",g.rep,g.c,0,g.xc,g.ct)})}
   h+=bOk(u)+bLeg(1);
-  if(!BP.cred)h+="<div class='warn'>只輸入姓名進來的只能看。要送出回報，請掃您個人小卡上的 QR（或用專屬連結）進來。</div>";
+  if(!BP.cred)h+="<div class='warn'>只輸入姓名進來的只能看。要送出回報，請改輸入您的電話（或用專屬連結）進來。</div>";
   if(c[4]&&BP.cred)h+="<button style='width:100%;margin-top:8px' data-all='"+ix+"'>其餘還沒勾的 "+c[4]+" 位都是「"+BPMK.u+"」</button>";
-  rmSortP(u.ps).forEach(function(p){var v=mOf(u,d,p),lk=p.src==="ck",pf=!lk&&!p.s&&!d[p.pk]&&p.pv==="u";h+="<div class='bp"+(lk?" lk":"")+"'><div class='nm'>"+esc(p.nm)+(p.spn&&p.spn.length?" "+tgChips(p):"")+"</div><div class='mut'>"+(p.sub?esc(p.sub)+" 同行・":"")+(u.lv==="車"?esc(p.gid):esc(p.car))+(p.rm?"・房號 "+esc(p.rm):"")+(lk?"・"+esc(hm(p.at))+" 已報到":"")+(p.ph&&v!=="u"?"・<a href='tel:"+esc(p.ph)+"' target='_top'>☎ 撥電話</a>":"")+"</div>"+(pf?"<div class='bme'><span class='chip c-pend'>帶入上一段：已上車</span></div>":"")+meLine(p);
+  rmSortP(u.ps).forEach(function(p){var v=mOf(u,d,p),lk=p.src==="ck",pf=!lk&&!p.s&&!d[p.pk]&&p.pv==="u";h+="<div class='bp"+(lk?" lk":"")+"'><div class='nm'>"+esc(p.nm)+(p.spn&&p.spn.length?" "+tgChips(p):"")+"</div><div class='mut'>"+(p.sub?esc(p.sub)+" 同行・":"")+(u.lv==="車"?esc(p.gid):esc(p.car))+(p.rm?"・房號 "+esc(p.rm):"")+(lk?"・"+esc(hm(p.at))+" 已報到":"")+"</div>"+(p.ph&&v!=="u"?"<a class='btn tel' href='tel:"+esc(p.ph)+"' target='_top'>☎ 撥電話</a>":"")+(pf?"<div class='bme'><span class='chip c-pend'>帶入上一段：已上車</span></div>":"")+meLine(p);
    if(lk)h+="<div class='btri'><button class='su' disabled>✓ "+BPMK.u+"</button></div>";
    else{h+="<div class='btri' role='group' aria-label='"+esc(p.nm)+"'>";["u","n","s"].forEach(function(k){h+="<button class='"+(v===k?"s"+k:"")+"' aria-pressed='"+(v===k)+"' data-mk='"+ix+"|"+esc(p.pk)+"|"+k+"'"+(BP.cred?"":" disabled")+">"+(v===k?"✓ ":"")+BPMK[k]+"</button>"});h+="</div>";
     if(v==="n"&&BP.why)h+=whyHtml(u,ix,d,p)}
@@ -597,12 +622,12 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
   if(u.cars){h+="<div style='margin-top:6px'><b>範圍內的車／車廂</b></div>";u.cars.forEach(function(x){h+=tile(x.car+(x.cap?"（車長 "+x.cap+"）":"（沒有車長：看各組回報 "+x.grep+"/"+x.gn+"）")+(x.nl?"・沒人帶 "+x.nl+" 組":""),x.rep,x.c,!x.hasCap,x.xc,x.ct,wcHtml(x.wc)+carCalls(x))})}
   h+=xsHtml(u.xs)+missHtml(u.ps);
   if(BP.cred)h+="<label class='mut' for='bnote"+ix+"' style='display:block;margin-top:10px'>備註（可不填）</label><textarea id='bnote"+ix+"' maxlength='200'></textarea><button class='pri bsend' data-send='"+ix+"'"+(BPSEND?" disabled":"")+">送出"+(u.lv==="領隊"?"領隊":"本車")+"回報</button>";
-  else h+="<div class='warn'>只輸入姓名進來的只能看。要送出回報，請掃您個人小卡上的 QR 進來。</div>";
+  else h+="<div class='warn'>只輸入姓名進來的只能看。要送出回報，請改輸入您的電話進來。</div>";
   return h+"</div>"}
  function ctLine(ct){if(!ct||!ct.all)return "";return "<div class='mut' style='font-size:15px'>📞 事先聯絡 "+ct.done+"／"+ct.all+(ct.no?"・聯絡不到 "+ct.no:"")+(ct.flag?" <span class='bodl'>⚠ 未達八成</span>":"")+"</div>"}
  function tile(t,rep,c,auto,xc,ct,ext){var cls=c[2]?"no":(c[4]?"pd":"ok"),ci=bTlIt(),od=!rep&&!auto&&ci&&ci.due!=null&&bNow()>=ci.due;if(od)cls+=" od";return "<div class='btile "+cls+"'><div><div class='nm' style='font-size:17px'>"+esc(t)+"</div><div class='mut'>"+(rep?"已回報 "+esc(hm(rep.at))+"・"+esc(rep.by):(auto?"各組回報合計":(od?"<span class='bodl'>⚠ 逾時未回報（"+esc(bHM(ci.due))+" 應回報）</span>":"還沒回報")))+"</div>"+ctLine(ct)+(ext||"")+"</div><div style='text-align:right;white-space:nowrap'><b>"+c[1]+"/"+c[0]+"</b><div class='mut'>"+[c[2]?"未到 "+c[2]:"",c[4]?"未回 "+c[4]:"",xc&&BP&&BP.self&&(xc.lo+xc.so)?"不一致 "+(xc.lo+xc.so):""].filter(function(x){return !!x}).join("・")+"</div></div></div>"}
  function missHtml(L){if(!L||!L.length)return "<div class='mut' style='margin-top:8px'>沒有未到的人。</div>";var h="<div style='margin-top:8px'><b>還沒"+(BPMK.u==="已入住"?"入住":"上車")+"的人（"+L.length+"）</b></div>";
-  L.forEach(function(p){h+="<div class='bp'><span class='nm' style='font-size:17px'>"+esc(p.nm)+"</span> <span class='chip "+(p.s==="n"?"c-no":(p.s==="s"?"c-pend":"c-pend"))+"'>"+(p.s?BPMK[p.s]:"還沒回報")+"</span> "+tgChips(p)+"<div class='mut'>"+esc(p.gid)+"・"+esc(p.car)+(p.rm?"・房號 "+esc(p.rm):"")+(p.why?"・原因："+esc(p.why):"")+(p.ph?"・<a href='tel:"+esc(p.ph)+"' target='_top'>☎ 撥電話</a>":"")+"</div></div>"});return h}
+  L.forEach(function(p){h+="<div class='bp'><span class='nm' style='font-size:17px'>"+esc(p.nm)+"</span> <span class='chip "+(p.s==="n"?"c-no":(p.s==="s"?"c-pend":"c-pend"))+"'>"+(p.s?BPMK[p.s]:"還沒回報")+"</span> "+tgChips(p)+"<div class='mut'>"+esc(p.gid)+"・"+esc(p.car)+(p.rm?"・房號 "+esc(p.rm):"")+(p.why?"・原因："+esc(p.why):"")+(p.ph?" <a class='btn tel' href='tel:"+esc(p.ph)+"' target='_top'>☎ 撥電話</a>":"")+"</div></div>"});return h}
  function hotHtml(L){var h="<div style='margin-top:6px'><b>各飯店</b></div>";L.forEach(function(x){h+=tile(x.h,null,x.c,1,x.xc)});return h}
  var BPTG="";
  function tgHtml(u){var L=u.tagged||[];if(!L.length)return "";var T=["輪椅","行動不便","兒童","其他"],h="<div style='margin-top:10px'><b>特殊需求（"+L.length+" 位，寺方確認過的標記）</b></div><div class='btg' role='group' aria-label='依標記篩選'><button data-tg='' class='"+(BPTG?"":"on")+"'>全部</button>";
@@ -646,7 +671,7 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  function bLater(){var R=[1000,2000,4000,8000,15000,30000],ms=R[Math.min(BPTRY,R.length-1)];BPTRY++;if(BPRT)clearTimeout(BPRT);BPRT=setTimeout(function(){BPRT=null;bFlush()},ms);bBar()}
  function bFlush(){var op=bq();if(!op||BPSEND)return;BPSEND=1;bBar();var o=cred(),k;for(k in op)o[k]=op[k];
   run("brpSubmit",o,function(r){BPSEND=0;
-   if(r&&r.ok){bq(null);BPTRY=0;var ok0=op.sid+"|"+op.lv+"|"+op.tg;BPOK[ok0]={at:bHM(bNow()),msg:(r.again?"（剛剛補送的）":"")+r.msg};delete BPERR[ok0];var u=null;BP.units.forEach(function(x){if(x.lv===op.lv&&x.tg===op.tg)u=x});if(u&&u.mark)ls("brp_d|"+op.sid+"|"+op.lv+"|"+op.tg,null);toast((r.again?"已補送：":"")+r.msg+(r.ck&&r.ck.busy?"（報到稍後自動補上）":""),"ok",5000);BP.rv="";BPFRESH=1;brpLoad(0);run("brpKick",{},function(){},function(){},1);return}
+   if(r&&r.ok){bq(null);BPTRY=0;var ok0=op.sid+"|"+op.lv+"|"+op.tg;BPOK[ok0]={at:bHM(bNow()),msg:(r.again?"（剛剛補送的）":"")+r.msg};delete BPERR[ok0];var u=null;BP.units.forEach(function(x){if(x.lv===op.lv&&x.tg===op.tg)u=x});if(u&&u.mark)ls("brp_d|"+op.sid+"|"+op.lv+"|"+op.tg,null);toast((r.again?"已補送：":"")+r.msg+(r.ck&&r.ck.busy?"（報到稍後自動補上）":""),"ok",5000);BP.rv="";BPFRESH=1;brpLoad(0);if(!r.demo)run("brpKick",{},function(){},function(){},1);return}
    if(r&&(r.busy||r.retry)){bLater();return}
    if(r&&r.partial){bq(null);var ix=-1;BP.units.forEach(function(x,j){if(x.lv===op.lv&&x.tg===op.tg)ix=j});if(ix>=0)bAsk(ix,r.msg);return}
    bq(null);BPERR[op.sid+"|"+op.lv+"|"+op.tg]={at:bHM(bNow()),msg:(r&&r.msg)||"沒有送出，請再試一次"};toast((r&&r.msg)||"沒有送出，請再試一次","bad",7000);BP.rv="";brpLoad(0)},
