@@ -1472,15 +1472,29 @@ function render(){var st=stage(),q=pend(),open=ckOpen(),h='';
  if(RECS.length)h+='<p class="note"><a href="javascript:void 0" id="gmbye">查完了，清除畫面</a></p>';
  $('gmlist').innerHTML=h;
  Array.prototype.forEach.call(document.querySelectorAll('.gmck'),function(b){b.onclick=function(){checkin(+b.getAttribute('data-i'))}});
- var by=$('gmbye');if(by)by.onclick=function(){RECS=[];$('gmlist').innerHTML='';msg('')}}
+ var by=$('gmbye');if(by)by.onclick=function(){FBGEN++;RECS=[];$('gmlist').innerHTML='';msg('')}}
 async function send(it){var body=new URLSearchParams();body.set(CFG.entry,[it.k,it.tk,it.st,it.n,it.at].join('|'));
  var ac=new AbortController(),to=setTimeout(function(){ac.abort()},10000);
  await fetch(CFG.form,{method:'POST',mode:'no-cors',body:body,signal:ac.signal});clearTimeout(to)}
 async function checkin(i){var r=RECS[i],st=stage(),el=$('gmn'+i),n=parseInt(el&&el.value,10);if(!(n>=1&&n<=30))n=r.sz||1;
  var it={k:r.k,tk:r.tk,st:st,n:n,at:new Date().toISOString(),hm:hm(),sent:true},q=pend();q[r.k+'|'+st]=it;savePend(q);render();
  try{await send(it)}catch(e){it.sent=false}q=pend();q[r.k+'|'+st]=it;savePend(q);render()}
-setInterval(async function(){var q=pend(),ch=false;for(var k in q){if(q[k].sent||!CFG.form)continue;try{await send(q[k]);q[k].sent=true;ch=true}catch(e){}}if(ch){savePend(q);if(RECS.length)render()}},5000);
-async function show(list,t0){RECS=list;msg('');await vReady;render();
+setInterval(async function(){var q=pend(),ch=false;for(var k in q){if(q[k].sent||q[k].v===2||!CFG.form)continue;try{await send(q[k]);q[k].sent=true;ch=true}catch(e){}}if(ch){savePend(q);if(RECS.length&&!(window.GMCK2&&GMCK2.active))render()}},5000);
+/* Firebase 即時通道（主控台/模組_即時通道.gs）：每 1.5 秒讀自己那幾筆的加密記錄，變了就重畫；讀不到就照用 ground-data */
+var FBU='https://baoyan-dongtu-live-default-rtdb.asia-southeast1.firebasedatabase.app',FBGEN=0;
+async function fbKey(tk){var a=new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode('fb-id|'+tk))),b=new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode('fb-key|'+tk)));return {id:hex(a.slice(0,16)),kek:b}}
+async function fbLive(){var g=++FBGEN,ks=await Promise.all(RECS.map(function(r){return r&&r.tk?fbKey(r.tk):null}));
+ async function tick(){if(g!==FBGEN||!RECS.length)return;
+  if(!document.hidden){var ch=false;
+   for(var i=0;i<RECS.length&&i<ks.length;i++){var K=ks[i];if(!K)continue;
+    try{var ac=new AbortController(),to=setTimeout(function(){ac.abort()},4000);
+     var r=await fetch(FBU+'/pub/r/'+K.id+'.json',{cache:'no-store',signal:ac.signal});clearTimeout(to);if(!r.ok)continue;
+     var b=await r.json();if(!b||!b.c)continue;var o=await open_(K.kek,b.c);if(g!==FBGEN)return;
+     if(o&&RECS[i]&&o.k===RECS[i].k&&JSON.stringify(o)!==JSON.stringify(RECS[i])){RECS[i]=o;ch=true}}catch(e){}}
+   var ae=document.activeElement;if(ch&&!(ae&&/^gmn/.test(ae.id||'')))render()}
+  setTimeout(tick,1500)}
+ tick()}
+async function show(list,t0){RECS=list;msg('');await vReady;for(var ck2w=0;ck2w<60&&!(window.GMCK2&&GMCK2.take)&&document.readyState!=='complete';ck2w++)await new Promise(function(r){setTimeout(r,50)});if(window.GMCK2&&GMCK2.take){var ck2ok=false;try{ck2ok=await GMCK2.take(list)}catch(e){}if(ck2ok){FBGEN++;return}}render();fbLive();
  var g=$('gmine');if(g&&g.scrollIntoView)g.scrollIntoView({behavior:'smooth',block:'start'})}
 $('gmq').onsubmit=async function(e){e.preventDefault();
  if(typeof phoneQueryKeys_!=='function'){msg('查詢元件載入中，請再按一次');return false}
@@ -1489,16 +1503,17 @@ $('gmq').onsubmit=async function(e){e.preventDefault();
  $('gmgo').disabled=true;msg('查詢中…');
  try{var got=null;for(var i=0;i<keys.length&&!got;i++){var d=await derive(keys[i]),f=await getFile(d.p+'.json');if(f)got=await open_(d.kek,f.c)}
   if(!got){msg('查不到這支電話的報名資料。請確認是報名時填的電話（本人或同行家人皆可），或洽所屬分院。','bad');return false}
-  $('gmp').value='';await show(got)}catch(err){msg('目前查不到（'+esc(err.message)+'），請稍後再按一次。','bad')}
+  $('gmp').value='';if(window.GMCK2)GMCK2.src={s:'p',p:d.p,kek:d.kek};await show(got)}catch(err){msg('目前查不到（'+esc(err.message)+'），請稍後再按一次。','bad')}
  finally{$('gmgo').disabled=false}return false};
 (async function(){var m=/[#&]q=([A-Za-z0-9_-]{20,30})/.exec(location.hash);if(!m)return;
  try{history.replaceState(null,'',location.pathname+location.search+'#ground')}catch(e){}   /* 代碼不留在網址列，免得截圖或轉傳帶出去 */
  msg('讀取中…');var g=$('gmine');if(g&&g.scrollIntoView)g.scrollIntoView({block:'start'});
  try{var k=await codeKey(m[1]),f=await getFile(k.p+'.json');if(!f){msg('這張小卡的 QR 對不到報名資料，請改輸入電話查詢。','bad');return}
-  await show(await open_(k.kek,f.c))}catch(e){msg('讀不到資料（'+esc(e.message)+'），請稍後再試，或改輸入電話查詢。','bad')}})();
+  if(window.GMCK2)GMCK2.src={s:'q',p:k.p,kek:k.kek};await show(await open_(k.kek,f.c))}catch(e){msg('讀不到資料（'+esc(e.message)+'），請稍後再試，或改輸入電話查詢。','bad')}})();
 })();
 </script>
 <script>(function(){var c=document.getElementById('gcancel');if(!c)return;if(Date.now()>Date.parse('2026-12-10T23:59:59+08:00'))c.innerHTML='<div class="lbl">取消報名</div><p>線上取消已在 12/10（四）晚上 11:59 截止，要取消或更改請聯絡您的分院窗口（電話在下方）。</p>';})();</script>
+<script src="/ground-data/ck2.js" defer></script>
 <script src="/ground-data/phone_norm.js" defer></script>
 <script>
 (function(){
