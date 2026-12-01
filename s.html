@@ -59,16 +59,17 @@ h1{font-size:1.4rem;color:var(--by-gold-bright);letter-spacing:.08em;font-weight
   <h1>工作人員入口</h1>
   <p class="sub">本頁僅供動土大典工作人員使用，未列於官網任何導覽與頁尾，敬請勿轉貼公開。</p>
 
-  <!-- 小組長報到：姓名＋電話（對上報名資料才進得去；後台 模組_小組長報到.gs leaderNP，doPost p=ldrnp） -->
+  <!-- 小組長報到：★ 寺方本人 12-01「小組長報到＝輸入自己的電話→點選組員」（不打姓名、不掃描）。
+       對上報名資料才進得去；同一支電話有好幾位幹部 → 進去先點自己。後台 模組_小組長報到.gs leaderNP，doPost p=ldrnp -->
   <form class="ldr" id="ldrf" novalidate autocomplete="off">
     <h2>小組長報到</h2>
-    <p class="hint">小組長、車長請輸入姓名與報名時填的電話，進去就看得到自己負責的組員，可以報到、撥電話。</p>
-    <label for="ldr_nm">姓名（報名時填的全名）</label>
-    <input id="ldr_nm" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="例如：王小明">
-    <label for="ldr_ph">報名時填的電話</label>
+    <p class="hint">小組長、車長請輸入您報名時填的電話，進去就看得到自己負責的組員、誰還沒報到，可以撥電話。</p>
+    <label for="ldr_ph">您報名時填的電話</label>
     <input id="ldr_ph" type="tel" inputmode="tel" autocomplete="off" maxlength="40" placeholder="例如：0912345678">
+    <p class="hint">手機打 10 碼；新加坡可打 +65 加 8 碼。不用打姓名。</p>
     <button type="submit" id="ldr_go">進入小組長報到</button>
     <div class="msg" id="ldr_msg" role="alert" aria-live="assertive"></div>
+    <p class="hint">組員用自己的手機在網站輸入電話、按自己的報到；沒有手機的組員，由您在名單上代為點選。</p>
   </form>
 
   <a class="card" href="https://script.google.com/macros/s/AKfycbyxgmpID1zRAxC5YiJyc_zaFWIww5lDov0ph07CT6HqBvTNAPiY1gLklPnX3BSjE8ag/exec?p=admin" target="_blank" rel="noopener nofollow">
@@ -97,31 +98,43 @@ h1{font-size:1.4rem;color:var(--by-gold-bright);letter-spacing:.08em;font-weight
 <script>
 (function(){
   var EXEC = 'https://script.google.com/macros/s/AKfycbyxgmpID1zRAxC5YiJyc_zaFWIww5lDov0ph07CT6HqBvTNAPiY1gLklPnX3BSjE8ag/exec';
-  var f = document.getElementById('ldrf'), nm = document.getElementById('ldr_nm'), ph = document.getElementById('ldr_ph'),
+  var f = document.getElementById('ldrf'), ph = document.getElementById('ldr_ph'),
       go = document.getElementById('ldr_go'), box = document.getElementById('ldr_msg'), busy = false;
   if (!f || !window.fetch) return;
-  /* 共用裝置：不讓瀏覽器記住姓名電話（每次載入換欄位名稱） */
-  nm.name = 'n' + Math.floor(Math.random() * 1e6); ph.name = 'p' + Math.floor(Math.random() * 1e6);
+  /* 共用裝置：不讓瀏覽器記住電話（每次載入換欄位名稱） */
+  ph.name = 'p' + Math.floor(Math.random() * 1e6);
   function say(t){ box.textContent = t; box.className = 'msg' + (t ? ' on' : ''); }
   function dev(){ var d = ''; try { d = localStorage.getItem('ldr_dev') || ''; if (!d){ d = '手機' + String(Math.floor(Math.random() * 9000) + 1000); localStorage.setItem('ldr_dev', d); } } catch (e){} return d; }
+  /* ★ 12-01 防亂試（前端這一道；後台 ldrNpDevMany_ 也擋）：同一台手機 1 分鐘內試到第 10 支不同的電話就先擋。只記雜湊，不記號碼 */
+  function phTry(p){
+    var n = String(p || '').replace(/[^0-9]/g, ''), hv = 5381, i, L = [], now = Date.now(), seen = {};
+    for (i = 0; i < n.length; i++) hv = ((hv << 5) + hv + n.charCodeAt(i)) | 0;
+    var hk = (hv >>> 0).toString(36);
+    try { L = JSON.parse(localStorage.getItem('ldr_pht') || '[]') || []; } catch (e){ L = []; }
+    L = L.filter(function(x){ return x && now - x[0] < 60000 && now - x[0] >= 0; });
+    L.forEach(function(x){ seen[x[1]] = 1; });
+    if (!seen[hk] && Object.keys(seen).length + 1 >= 10) return false;
+    L.push([now, hk]); try { localStorage.setItem('ldr_pht', JSON.stringify(L.slice(-40))); } catch (e2){}
+    return true;
+  }
   function done(){ busy = false; go.disabled = false; go.textContent = '進入小組長報到'; }
   f.addEventListener('submit', function(ev){
     ev.preventDefault();
     if (busy) return;                                     // 防連按（伺服器也有節流與錯誤次數上限）
-    var n = String(nm.value || '').trim(), p = String(ph.value || '').trim();
-    if (!n){ say('請輸入您的姓名（報名時填的全名）。'); nm.focus(); return; }
+    var p = String(ph.value || '').trim();
     if (p.replace(/[^0-9]/g, '').length < 8){ say('請輸入報名時填的完整電話（手機請打 10 碼）。'); ph.focus(); return; }
+    if (!phTry(p)){ say('這支手機 1 分鐘內試了太多支不同的電話，為了保護大家的資料，請等 1 分鐘再試。請用您自己報名時填的電話登入。'); return; }
     busy = true; go.disabled = true; go.textContent = '核對中，請稍候…'; say('');
     var ac = window.AbortController ? new AbortController() : null, to = setTimeout(function(){ if (ac) ac.abort(); }, 25000);
-    fetch(EXEC, {method:'POST', body:new URLSearchParams({p:'ldrnp', nm:n, ph:p, dev:dev()}), signal:ac ? ac.signal : undefined})
+    fetch(EXEC, {method:'POST', body:new URLSearchParams({p:'ldrnp', ph:p, dev:dev()}), signal:ac ? ac.signal : undefined})
       .then(function(r){ return r.json(); })
       .then(function(r){
         clearTimeout(to);
         if (r && r.ok && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?p=ldr&s=[A-Za-z0-9]{32}$/.test(String(r.url || ''))){
-          go.textContent = '核對成功，進入中…'; nm.value = ''; ph.value = '';
+          go.textContent = '核對成功，進入中…'; ph.value = '';
           location.href = 'ldr.html#s=' + String(r.url).split('&s=')[1]; return;   // 整合 1121：進建寺網站靜態負責人頁（秒開；ldr.html 從 # 讀 s，# 後面不送伺服器）
         }
-        done(); say((r && r.msg) || '查不到這位小組長，請確認姓名與報名時填的電話。');
+        done(); say((r && r.msg) || '這支電話查不到小組長，請確認是報名時填的電話。');
       })
       .catch(function(){ clearTimeout(to); done(); say('連不上系統，請確認手機有網路後再按一次。'); });
   });
