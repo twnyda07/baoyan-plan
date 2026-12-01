@@ -297,10 +297,11 @@ var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DC
   '@media (prefers-color-scheme:dark){.ck2{--ck-bg:#1F1D1A;--ck-ink:#ECE6DA;--ck-mute:#B4AB9C;--ck-line:#3E3A33;--ck-acc:#D7B98A;--ck-y:#3A3112;--ck-yi:#F2DB8E;--ck-g:#16301C;--ck-gi:#A8DDB3;--ck-gb:#4F8A5B;--ck-r:#3A1E1A;--ck-ri:#F3B4AA;--ck-btn:#ECE6DA;--ck-btni:#1F1D1A}}' +
   '.ck2card{margin:12px 0 0;padding:16px;border-radius:12px;background:var(--ck-bg);color:var(--ck-ink);border:1px solid var(--ck-line);font-size:17px;line-height:1.6;text-align:left}' +
   '.ck2card small{display:block;color:var(--ck-mute);font-size:15px}.ck2nm{font-size:22px;font-weight:700;margin:0 0 6px}' +
-  '.ck2r{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--ck-line)}.ck2r span{color:var(--ck-mute)}.ck2r b{font-weight:600;text-align:right}' +
+  '.ck2r{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--ck-line)}.ck2r span{color:var(--ck-mute);flex:0 0 auto;white-space:nowrap}.ck2r b{font-weight:600;text-align:right}' +
   '.ck2tt{text-align:center;color:var(--ck-acc);font-weight:700;letter-spacing:.08em;line-height:1.6;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--ck-line)}.ck2tt span{display:inline-block;white-space:nowrap}' +
   '.ck2r.long{display:block}.ck2r.long b{display:block;text-align:left;margin-top:4px;line-height:1.6}' +
   '.ck2cx{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;padding:6px 10px;text-align:center;border-radius:12px;border:1px solid var(--ck-ri);color:var(--ck-ri);font-size:17px;text-decoration:none}' +
+  '.ck2 .ck2multi{margin:10px 0 0;background:var(--ck-bg);color:var(--ck-ink);border:1px solid var(--ck-line);font-weight:700}' +
   '.ck2sec{margin-top:12px;padding-top:12px;border-top:2px solid var(--ck-line)}.ck2stg{font-weight:700;font-size:18px;margin-bottom:6px;color:var(--ck-acc)}' +
   '.ck2p{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 4px;border-bottom:1px solid var(--ck-line);cursor:pointer}' +
   '.ck2p input{width:30px;height:30px;flex:0 0 30px;margin:7px;accent-color:var(--ck-btn)}.ck2p .ck2w{flex:1 1 auto}.ck2p .ck2w em{font-style:normal;color:var(--ck-mute);font-size:15px;margin-right:6px}' +
@@ -480,7 +481,7 @@ function render(){
   if (!C.active) return;
   var box = $('gmlist'); if (!box) return;
   css();
-  var h = '<div class="ck2">' + (CARDS.length > 1 ? '<div class="ck2b n" style="margin-top:10px">共有 ' + CARDS.length + ' 筆報名，每筆各自報到</div>' : '') + CARDS.map(cardHTML).join('');
+  var h = '<div class="ck2">' + (CARDS.length > 1 ? '<div class="ck2b n ck2multi">共有 ' + CARDS.length + ' 筆報名，每筆各自報到</div>' : '') + CARDS.map(cardHTML).join('');
   var me = lsGet(ME_KEY, null);
   h += '<div class="ck2tools">';
   if (me && SRC && me.p === SRC.p) h += '<div>這支手機記住了您的報名，下次打開這一頁就直接看到。</div><button type="button" class="ck2btn2" data-a="forget">忘記這支手機</button>';
