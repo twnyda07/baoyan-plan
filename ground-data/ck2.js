@@ -26,6 +26,11 @@
  *   暫存另放 localStorage gm_brq（不放進 gm_ckq：舊版頁面會把 gm_ckq 裡 sent 為假的東西當 v1 重送）。這不是報到：
  *   跟報到重疊的趟次（12/25 晚入住＝in、12/26 早上上車＝b26am，brp 項目帶 ck）不另外出鈕，按上面的報到就算本人勾。
  *   v.json 沒有 brp → 這一塊不出現（舊後端照舊）。只放自己這一筆的人（遮過的名字），不顯示任何別人的資料。
+ * ★ 2026-12-01 寺方本人「全部報到改點選、不用掃描」「（電話查行程頁）要顯示同行者的名字」「每個人在自己的手機上按自己的報到」：
+ *   查到之後先出「請點您自己的名字」：這支電話（或舊小卡連結）底下的**每一位**（含同行者、無名位）一人一顆大按鈕；
+ *   點了誰就只看那一位（那一筆報名的分院／飯店／房號／車次／小組，同行者列名字，不列電話、證件、生日）；只有一位就直接進去。
+ *   報到照舊一人一行勾，但**預設只勾自己**（同一筆的家人要一起報就自己勾）；送出前一樣有摘要確認頁、op 冪等。
+ *   沒開放時寫「12/25 上午 11 點開始報到」；按完寫「已報到 ✓ 時間」。v.json 的 open 是 false（小卡還沒公告）就算資料帶了房號也不畫。
  * 只用 ES2017 以內（舊手機 Safari 12 也能跑）。 */
 (function(W){
 'use strict';
@@ -76,7 +81,7 @@ K.closedMsg = function(rec, stg, ms){
   var N = K.nextOpen(rec, stg, ms);
   if (!N.length) return { pre:false, main:'自助報到時間已過，有問題請洽櫃台。', more:'' };
   var more = N.slice(1).map(function(w){ return (w.l || w.c) + '：' + K.whenTxt(w.f) + '開放'; }).join('；');
-  return { pre:true, code:N[0].c, main:K.whenTxt(N[0].f) + '開放報到', more:more };
+  return { pre:true, code:N[0].c, main:K.whenTxt(N[0].f) + '開始報到', more:more };
 };
 /** 摘要確認頁：勾了誰（要報到）、沒勾誰（這一段應到、還沒到、沒勾） */
 K.confirmInfo = function(rec, c, checked, live, items){
@@ -103,6 +108,28 @@ K.defaults = function(rec, c, live, items){
   return (rec.ps || []).filter(function(p){ return K.state(rec, p, c, live, items).k === 'due'; }).map(function(p){ return p.i; });
 };
 K.role = function(p){ return p.i === 0 ? '本人' : '同行者'; };
+/* ---- ★ 12-01 點自己的名字（純函式） ---- */
+/** 這支電話底下的每一位：[{ri 第幾筆, k, i, nm 顯示名, sub 小字（本人／某某的同行者；同名的加「第 N 筆報名」）}] */
+K.people = function(list){
+  var out = [], cnt = {};
+  (list || []).forEach(function(r, ri){ var own = (r.ps || [])[0];
+    (r.ps || []).forEach(function(p){ out.push({ ri:ri, k:r.k, i:p.i, nm:K.who(p), sub:p.i === 0 ? '報名者本人' : (own && own.n ? own.n + ' 的同行者' : '同行者') }); }); });
+  out.forEach(function(x){ cnt[x.nm] = (cnt[x.nm] || 0) + 1; });
+  out.forEach(function(x){ if (cnt[x.nm] > 1 && (list || []).length > 1) x.sub += '（第 ' + (x.ri + 1) + ' 筆報名）'; });
+  return out;
+};
+/** 不可以出現在畫面上的東西（電話、證件、生日這類連續數字／英數）拿掉：同行者欄是報名表原文（遮過名字），保險再刷一次 */
+K.scrub = function(s){ return String(s == null ? '' : s).replace(/[A-Za-z]?\d[\d\s\-－–\/.()（）+＋]{5,}\d(\s*(生|出生))?/g, '').replace(/[、，,；;]\s*(?=[、，,；;]|$)/g, '').replace(/[（(]\s*[）)]/g, '').replace(/\s{2,}/g, ' ').trim(); };
+/** 同行者那一列：點的是報名者本人 → 報名表原文 mt（含稱謂，遮過名字）；點的是同行者 → 同一筆其他人的名字（報名者標「報名者」，不推稱謂）。 */
+K.mates = function(rec, fi){
+  var ps = rec.ps || [];
+  if (!ps.length || fi == null || fi === 0){ var m = K.scrub(rec.mt); if (m || !ps.length) return m || '無'; }
+  var o = ps.filter(function(p){ return p.i !== fi; }), named = o.filter(function(p){ return !p.nb && p.n; }).map(function(p){ return p.i === 0 ? p.n + '（報名者）' : p.n; }), nb = o.length - named.length;
+  var s = named.join('、') + (nb ? (named.length ? '；' : '') + '另有 ' + nb + ' 位未填姓名' : '');
+  return K.scrub(s) || '無';
+};
+/** 預設要勾的人：fi（點的那一位）有給就只勾他（他這一段應到、還沒到才勾）；沒給＝舊行為（應到、還沒到的全勾） */
+K.defFor = function(rec, c, live, items, fi){ var d = K.defaults(rec, c, live, items); return fi == null ? d : d.filter(function(i){ return i === fi; }); };
 K.who = function(p){ return p.n ? p.n : (p.i === 0 ? '本人' : '同行者') + '第 ' + (p.i + 1) + ' 位（報名表沒寫名字）'; };
 K.short = function(p){ return p.n ? p.n : '第 ' + (p.i + 1) + ' 位'; };
 /** 按鈕正上方的摘要：「這次報到：王○明＋2 位　未到：1 位（陳○華）」 */
@@ -157,6 +184,10 @@ K.brpLine = function(rec, c, ids, op, iso, src, mark){
   if (!/^[A-Za-z0-9]{10}$/.test(op) || 'qpm'.indexOf(src) < 0 || src.length !== 1 || (mark !== 'u' && mark !== 'x') || !/^[a-z0-9]{2,6}$/.test(c)) throw new Error('欄位不合法');
   return a.join('|');
 };
+/** ★ 12-01 B（寺方本人 11:33「每個人用自己手機按自己的報到」）：新的大「報到」鈕在時段內（stg 任一段開著、這一筆有人應到）→ 回報區整塊不出 */
+K.brpHide = function(rec, stg, ms){ return !!K.pick(rec, stg, ms).cur; };
+/** 回報區按鈕字（淺色細框）：入住類（h:1）「回報已入住」，其他「回報已上車」 */
+K.brpBtn = function(S){ return (S && S.h ? '回報已入住' : '回報已上車') + '（給小組長對照）'; };
 /** 自助頁要出的趟次：跟報到重疊的（帶 ck）不出（按報到就算本人勾） */
 K.brpList = function(brp){ return (brp || []).filter(function(x){ return x && x.c && !x.ck; }); };
 /** 台北日期「12/25」 */
@@ -180,6 +211,7 @@ K.brpOpen = function(w, ms){ if (!w || w.length !== 2) return true; var a = Date
 /* ==================== 瀏覽器端 ==================== */
 if (!D) return;
 var te = new TextEncoder(), CFG = null, OFF = 0, CARDS = [], SRC = null, POLL = null, OKSINCE = 0, RS = null, ACTIVE_GEN = 0;
+var ALL = [], FOCUS = null;   // ★ 12-01：ALL＝這次查到的全部筆；FOCUS＝{ri, k, i} 點了誰（null＝還在「請點您自己的名字」）
 C.active = false;
 C.isHidden = function(){ return !!D.hidden; };
 C.now = function(){ return Date.now() + OFF; };
@@ -324,7 +356,12 @@ var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DC
   '.ck2try{display:block;width:100%;min-height:52px;margin-top:4px;border-radius:12px;border:2px dashed var(--ck-acc);background:transparent;color:var(--ck-acc);font-size:18px;font-weight:700;cursor:pointer}' +
   /* ★ 11-18 回報系統二層：本人勾 */
   '.ck2brp .ck2sel{display:block;width:100%;min-height:48px;font-size:17px;padding:6px 10px;margin:4px 0 8px;border-radius:10px;border:1px solid var(--ck-line);background:var(--ck-bg);color:var(--ck-ink)}' +
-  '.ck2brp .ck2lb{display:block;color:var(--ck-mute);font-size:15px}';
+  '.ck2brp .ck2lb{display:block;color:var(--ck-mute);font-size:15px}' +
+  '.ck2bgo{display:block;width:100%;min-height:52px;margin:6px 0 0;border-radius:12px;border:1.5px solid var(--ck-acc);background:transparent;color:var(--ck-acc);font-size:17px;font-weight:600;padding:6px 10px;cursor:pointer}.ck2bgo:disabled{opacity:.4;cursor:not-allowed}' +
+  /* ★ 12-01 點自己的名字 */
+  '.ck2who{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-height:64px;margin:10px 0 0;padding:8px 16px;border-radius:12px;border:2px solid var(--ck-acc);background:transparent;color:var(--ck-ink);font-size:21px;font-weight:700;text-align:left;cursor:pointer}' +
+  '.ck2who small{font-size:15px;font-weight:400;color:var(--ck-mute);margin-top:2px}.ck2who:active{background:var(--ck-y)}' +
+  '.ck2 .ck2swap{margin:12px 0 0;background:var(--ck-bg)}.ck2card small.ck2role{margin:-4px 0 8px}';
 function css(){ if ($('ck2css')) return; var s = D.createElement('style'); s.id = 'ck2css'; s.textContent = CSS; D.head.appendChild(s); }
 function srcL(s){ return SRC_L[s] || s || ''; }
 /* 卡片＝報到那一塊（cardMain）＋回報系統本人勾那一塊（brpHTML，放在卡片最下面） */
@@ -337,6 +374,7 @@ function bLabel(c){ var x = (CFG.brp || []).filter(function(y){ return y.c === c
 function brpHTML(cd, ci){
   var list = K.brpList(CFG && CFG.brp);
   if (!list.length || cd.trial) return '';
+  if (K.brpHide(cd.rec, CFG.stg, C.now())) return '';   // ★ 12-01 B：新的大「報到」鈕在時段內＝整塊不出（畫面上一次只有一顆深色大鈕）
   var r = cd.rec, now = C.now(), BI = bItems(), h = '<div class="ck2sec ck2brp" id="ck2brp' + ci + '"><div class="ck2stg">上車／入住回報（自己勾，給小組長對照）</div>';
   var cov = (CFG.brp || []).filter(function(x){ return x.ck; }).map(function(x){ return x.l; });
   if (!K.brpOpen(CFG.brpw, now)){
@@ -370,15 +408,15 @@ function brpHTML(cd, ci){
     else h += '<label class="ck2p due" for="' + id + '"><input type="checkbox" id="' + id + '" data-a="bt" data-c="' + ci + '" data-i="' + p.i + '"' + (cd.bchk.indexOf(p.i) >= 0 ? ' checked' : '') + '>' + W + '</span></label>';
   });
   var n = cd.bchk.filter(function(i){ return !(mine[i] && mine[i].m === 'u'); }).length;
-  if (on.length < (r.ps || []).length) h += '<button type="button" class="ck2go" id="ck2bgo' + ci + '" data-a="bgo" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>我們' + act + '（' + n + ' 位）</button>';
+  if (on.length < (r.ps || []).length) h += '<button type="button" class="ck2bgo" id="ck2bgo' + ci + '" data-a="bgo" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + K.brpBtn(S) + '</button>';   // ★ 12-01 B：淺色細框（不是深色實心）
   if (on.length) h += '<button type="button" class="ck2back" style="margin-top:10px" data-a="bundo" data-c="' + ci + '">按錯了，取消剛剛的勾選</button>';
-  h += '<p class="ck2fine">這是給小組長對照用的，不是報到；勾了就算，不用掃 QR。' + (cov.length ? K.esc(cov.join('、')) + '：按上面的報到就算您自己勾了。' : '') + '報名者可以一起替同行者勾（同一筆報名）。</p>';
+  h += '<p class="ck2fine">這是給小組長對照用的，不是報到；勾了就算。' + (cov.length ? K.esc(cov.join('、')) + '：到時候按「報到」就算您自己勾了。' : '') + '報名者可以一起替同行者勾（同一筆報名）。</p>';
   return h + '</div>';
 }
 function bRefresh(ci){
   var cd = CARDS[ci]; if (!cd || !cd.bs) return; var b = $('ck2bgo' + ci); if (!b) return;
   var mine = K.brpMine(bItems(), cd.rec.k, cd.bs), n = cd.bchk.filter(function(i){ return !(mine[i] && mine[i].m === 'u'); }).length;
-  b.textContent = '我們' + (bLabel(cd.bs).h ? '已入住' : '已上車') + '（' + n + ' 位）'; b.disabled = !n;
+  b.textContent = K.brpBtn(bLabel(cd.bs)); b.disabled = !n;
 }
 function bSend(ci){
   var cd = CARDS[ci]; if (!cd || cd.bbusy || !cd.bcf) return;
@@ -398,7 +436,7 @@ function bSend(ci){
 }
 function cardMain(cd, ci){
   var r = cd.rec, L = items(), h = '<div class="ck2card" id="ck2c' + ci + '">' + (CARDS.length > 1 ? '<small>第 ' + (ci + 1) + ' 筆（共 ' + CARDS.length + ' 筆）</small>' : '') +
-    ttHTML(r) + '<div class="ck2nm">' + K.esc(r.n) + '</div>', rows = [['所屬分院', r.br], ['同行', r.mt || '無']], card = ('rm' in r);
+    ttHTML(r) + focusHead(r), fi = (FOCUS && FOCUS.k === r.k) ? FOCUS.i : null, rows = [['所屬分院', r.br], ['同行者', K.mates(r, fi)]], card = ('rm' in r) && !(CFG && CFG.open === false);   // ★ 12-01 小卡還沒公告（v.json open:false）＝就算資料帶了房號也不畫
   if (card) rows = rows.concat([['飯店', r.ho], ['房號', r.rm]], r.rb ? [['同房安排依據', r.rb, 1]] : [], [['車次', r.bus], ['小組', r.gp], ['組長', r.ld]]);
   h += rows.map(function(x){ return '<div class="ck2r' + (x[2] ? ' long' : '') + '"><span>' + x[0] + '</span><b>' + K.esc(x[1] || '—').replace(/\n/g, '<br>') + '</b></div>'; }).join('');
   if (!card) h += '<small>小組、車次、房號尚未公布，公布後在這裡就查得到。</small>';
@@ -407,7 +445,7 @@ function cardMain(cd, ci){
   var trial = !!(cm && cm.pre && cd.trial && K.nextOpen(r, CFG.stg, now).some(function(w){ return w.c === cd.trial; }));
   if (!trial && (cd.trial || cd.tdone)){ cd.trial = ''; cd.tdone = null; cd.cf = false; }   // 開放了（或試按的階段過了）：自動離開試按
   var c = trial ? cd.trial : (cd.code && (cd.code === pk.cur || pk.alts.indexOf(cd.code) >= 0) ? cd.code : pk.cur);
-  if (c !== cd.code){ cd.checked = c ? K.defaults(r, c, cd.live, L) : []; cd.touched = false; cd.cf = false; }   // 時間窗換了（例如過了午夜）：重算預設
+  if (c !== cd.code){ cd.checked = c ? defOf(cd, c, L) : []; cd.touched = false; cd.cf = false; }   // 時間窗換了（例如過了午夜）：重算預設
   cd.code = c;
   h += '<div class="ck2sec">';
   if (!c){
@@ -450,19 +488,19 @@ function cardMain(cd, ci){
   /* ★ 複審 11-07：送出超過 C.T.stale（5 分鐘）還沒確認（例如階段跟收件時間不符、這一筆查不到，後端放進待櫃台確認）→
      不再說「1～2 分鐘內會看到」，改請他到櫃台（不解鎖、不重送：後端可能已經收到，只是要人工確認） */
   var stale = sent.filter(function(it){ return it.s === 's' && Date.now() - (it.sentAt || it.at0 || 0) > C.T.stale; }), fresh = sent.filter(function(it){ return stale.indexOf(it) < 0; });
-  if (fresh.length) h += '<div class="ck2b y" data-st="s"><b>已送出・這支手機記住了</b>' + K.esc(nm([].concat.apply([], fresh.map(function(it){ return it.ids; })))) + '（' + K.esc(fresh[fresh.length - 1].hm) + ' 送出）<br>工作人員 1～2 分鐘內會看到。</div>';
+  if (fresh.length) h += '<div class="ck2b y" data-st="s"><b>已報到 ✓ ' + K.esc(fresh[fresh.length - 1].hm) + '</b>' + K.esc(nm([].concat.apply([], fresh.map(function(it){ return it.ids; })))) + '：已送出、這支手機記住了，不用再按。<br>工作人員 1～2 分鐘內會看到。</div>';
   if (stale.length) h += '<div class="ck2b y" data-st="stale"><b>送出超過 5 分鐘，工作人員那邊還沒看到</b>' + K.esc(nm([].concat.apply([], stale.map(function(it){ return it.ids; })))) + '（' + K.esc(stale[stale.length - 1].hm) + ' 送出）<br>請到櫃台出示這個畫面，工作人員會幫您確認，不用再按一次。</div>';
   var gotNow = K.pst(cd.live && cd.live.pst ? cd.live.pst[c] : ''), okIds = [].concat.apply([], ok.map(function(it){ return it.ids; }));
   var okIn = okIds.filter(function(i){ return gotNow[i]; }), okChk = okIds.filter(function(i){ return !gotNow[i]; });
-  if (okIn.length) h += '<div class="ck2b g" data-st="c"><b>✓ 已報到（工作人員看得到了）</b>' + K.esc(nm(okIn)) + '　' + K.esc(lab) + '　' + K.esc(ok[ok.length - 1].hm) + '<br>領房卡、小卡時請出示這個畫面。</div>';
+  if (okIn.length) h += '<div class="ck2b g" data-st="c"><b>已報到 ✓（工作人員看得到了）</b>' + K.esc(nm(okIn)) + '　' + K.esc(lab) + '　' + K.esc(ok[ok.length - 1].hm) + '<br>領房卡、小卡時請出示這個畫面。</div>';
   if (okChk.length) h += '<div class="ck2b y" data-st="chk"><b>請到櫃台確認這幾位</b>' + K.esc(nm(okChk)) + '：工作人員收到了，但報名資料在您查詢後有更動，要當面確認一下。</div>';
   /* 一人一行 */
   (r.ps || []).forEach(function(p){
     var s = K.state(r, p, c, cd.live, L), id = 'ck2_' + ci + '_' + p.i, w = '<span class="ck2w"><em>' + K.role(p) + '</em>' + K.esc(K.who(p)) + '</span>';
     var W = function(st){ return '<span class="ck2w"><em>' + K.role(p) + '</em>' + K.esc(K.who(p)) + '<span class="ck2s">' + st + '</span></span>'; };   // 狀態放在名字下面（名字不會被擠成兩行）
-    if (s.k === 'done') h += '<div class="ck2p done" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">✓</span>' + W('✓ 已報到 ' + K.esc(s.hm) + '（' + K.esc(srcL(s.src)) + '）') + '</div>';
+    if (s.k === 'done') h += '<div class="ck2p done" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">✓</span>' + W('已報到 ✓ ' + K.esc(s.hm) + '（' + K.esc(srcL(s.src)) + '）') + '</div>';
     else if (s.k === 'chk') h += '<div class="ck2p pend" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">?</span>' + W('已收到，請到櫃台確認') + '</div>';
-    else if (s.k === 'pend') h += '<div class="ck2p pend" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">…</span>' + W('' + (s.fail ? '已記在這支手機，連上網會自動送出' : '已送出 ' + K.esc(s.hm) + '，等工作人員看到') + '') + '</div>';
+    else if (s.k === 'pend') h += '<div class="ck2p pend" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">✓</span>' + W('' + (s.fail ? '已記在這支手機，連上網會自動送出' : '已報到 ✓ ' + K.esc(s.hm) + '（已送出，等工作人員看到）') + '') + '</div>';
     else if (s.k === 'due') h += '<label class="ck2p due" data-i="' + p.i + '" for="' + id + '"><input type="checkbox" id="' + id + '" data-a="t" data-c="' + ci + '" data-i="' + p.i + '"' + (cd.checked.indexOf(p.i) >= 0 ? ' checked' : '') + '>' + w + '</label>';
     else { var oc = K.openCodes(CFG.stg, C.now()), o = s.other.filter(function(x){ return x !== c && oc.indexOf(x) >= 0; }).map(function(x){ return K.stgLabel(CFG.stg, x); });
       h += '<div class="ck2p na" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">－</span>' + W('這一段不用報到' + (o.length ? '（要報的是：' + K.esc(o.join('、')) + '）' : '') + '') + '</div>'; }
@@ -477,11 +515,36 @@ function cardMain(cd, ci){
   h += '<p class="ck2fine">按錯了？請到櫃台，工作人員可以更正。</p>';
   return h + '</div></div>';
 }
+/* ★ 12-01 點自己的名字 */
+function focusHead(r){
+  var p = FOCUS && FOCUS.k === r.k ? (r.ps || []).filter(function(x){ return x.i === FOCUS.i; })[0] : null;
+  if (!p) return '<div class="ck2nm">' + K.esc(r.n) + '</div>';
+  return '<div class="ck2nm">' + K.esc(K.who(p)) + '</div><small class="ck2role">' + (p.i === 0 ? '報名者本人' : '同行者（報名者：' + K.esc(r.n) + '）') + '</small>';
+}
+function pickHTML(){
+  var L = K.people(ALL), h = '<div class="ck2card ck2pick" id="ck2pick"><div class="ck2nm">請點您自己的名字</div>' +
+    '<small>這支電話底下有 ' + L.length + ' 位' + (ALL.length > 1 ? '（' + ALL.length + ' 筆報名）' : '') + '。點名字就只看那一位的行程與報到。</small>';
+  L.forEach(function(x, n){ h += '<button type="button" class="ck2who" id="ck2who' + n + '" data-a="pick" data-r="' + x.ri + '" data-i="' + x.i + '"><span>' + K.esc(x.nm) + '</span><small>' + K.esc(x.sub) + '</small></button>'; });
+  return h + '</div>';
+}
+function defOf(cd, c, L){ return K.defFor(cd.rec, c, cd.live, L, FOCUS && FOCUS.k === cd.rec.k ? FOCUS.i : null); }
+function focus(ri, i){
+  var r = ALL[ri]; if (!r) return;
+  FOCUS = { ri:ri, k:r.k, i:i };
+  var cd = CARDS.filter(function(x){ return x.rec.k === r.k; })[0];
+  CARDS = cd ? [cd] : [];
+  CARDS.forEach(function(x){ x.cf = false; x.trial = ''; x.tdone = null; var pk = K.pick(x.rec, CFG.stg, C.now()); x.code = pk.cur; x.checked = x.code ? defOf(x, x.code, items()) : []; x.touched = false; x.bchk = null; x.bcf = ''; });
+  var me = lsGet(ME_KEY, null); if (me && SRC && me.p === SRC.p){ me.f = r.k + ':' + i; lsSet(ME_KEY, me); }
+  render(); var g = $('gmine'); if (g && g.scrollIntoView) g.scrollIntoView({ block:'start' });
+  schedule(ACTIVE_GEN);
+}
 function render(){
   if (!C.active) return;
   var box = $('gmlist'); if (!box) return;
   css();
-  var h = '<div class="ck2">' + (CARDS.length > 1 ? '<div class="ck2b n ck2multi">共有 ' + CARDS.length + ' 筆報名，每筆各自報到</div>' : '') + CARDS.map(cardHTML).join('');
+  if (!FOCUS){ box.innerHTML = '<div class="ck2">' + pickHTML() + '<div class="ck2tools"><button type="button" class="ck2btn2" data-a="bye">查完了，清除畫面</button></div></div>'; return; }
+  var many = K.people(ALL).length > 1;
+  var h = '<div class="ck2">' + (many ? '<button type="button" class="ck2back ck2swap" id="ck2swap" data-a="who">‹ 回名單（換一位看）</button>' : '') + CARDS.map(cardHTML).join('');
   var me = lsGet(ME_KEY, null);
   h += '<div class="ck2tools">';
   if (me && SRC && me.p === SRC.p) h += '<div>這支手機記住了您的報名，下次打開這一頁就直接看到。</div><button type="button" class="ck2btn2" data-a="forget">忘記這支手機</button>';
@@ -544,10 +607,12 @@ function onClick(e){
   else if (a === 'ok'){ e.preventDefault(); ok_(ci); }
   else if (a === 'back'){ e.preventDefault(); if (CARDS[ci]){ CARDS[ci].cf = false; render(); var g0 = $('ck2go' + ci) || $('ck2c' + ci); if (g0 && g0.scrollIntoView) g0.scrollIntoView({ block:'center' }); } }
   else if (a === 'try'){ e.preventDefault(); var ct = CARDS[ci]; if (!ct) return; ct.trial = t.getAttribute('data-code'); ct.tdone = null; ct.cf = false;
-    ct.code = ct.trial; ct.checked = K.defaults(ct.rec, ct.code, ct.live, items()); ct.touched = false; render(); showCf(ci); }
-  else if (a === 'tagain'){ e.preventDefault(); var ca = CARDS[ci]; if (!ca) return; ca.tdone = null; ca.cf = false; ca.checked = K.defaults(ca.rec, ca.code, ca.live, items()); render(); }
+    ct.code = ct.trial; ct.checked = defOf(ct, ct.code, items()); ct.touched = false; render(); showCf(ci); }
+  else if (a === 'tagain'){ e.preventDefault(); var ca = CARDS[ci]; if (!ca) return; ca.tdone = null; ca.cf = false; ca.checked = defOf(ca, ca.code, items()); render(); }
   else if (a === 'tend'){ e.preventDefault(); var ce = CARDS[ci]; if (!ce) return; ce.trial = ''; ce.tdone = null; ce.cf = false; ce.code = ''; ce.checked = []; render(); }
-  else if (a === 'alt'){ e.preventDefault(); var cd = CARDS[ci]; cd.code = t.getAttribute('data-code'); cd.cf = false; cd.checked = K.defaults(cd.rec, cd.code, cd.live, items()); render(); }
+  else if (a === 'alt'){ e.preventDefault(); var cd = CARDS[ci]; cd.code = t.getAttribute('data-code'); cd.cf = false; cd.checked = defOf(cd, cd.code, items()); render(); }
+  else if (a === 'pick'){ e.preventDefault(); focus(+t.getAttribute('data-r'), +t.getAttribute('data-i')); }
+  else if (a === 'who'){ e.preventDefault(); FOCUS = null; CARDS = ALL.map(function(r){ return CARDS.filter(function(x){ return x.rec.k === r.k; })[0] || { rec:r, live:null, liveS:'', code:'', checked:[], busy:false }; }); render(); var gw = $('gmine'); if (gw && gw.scrollIntoView) gw.scrollIntoView({ block:'start' }); }
   else if (a === 'bgo'){ e.preventDefault(); var cb = CARDS[ci]; if (!cb) return; cb.bcf = 'u'; render(); var eb = $('ck2bcf' + ci); if (eb && eb.scrollIntoView) eb.scrollIntoView({ block:'start' }); }
   else if (a === 'bundo'){ e.preventDefault(); var cu = CARDS[ci]; if (!cu) return; cu.bcf = 'x'; render(); var eu = $('ck2bcf' + ci); if (eu && eu.scrollIntoView) eu.scrollIntoView({ block:'start' }); }
   else if (a === 'bok'){ e.preventDefault(); bSend(ci); }
@@ -565,9 +630,9 @@ function onChange(e){
   else if (a === 'bt'){ var cj = +t.getAttribute('data-c'), ij = +t.getAttribute('data-i'), cb = CARDS[cj]; if (!cb || !cb.bchk) return;
     cb.bchk = cb.bchk.filter(function(x){ return x !== ij; }); if (t.checked) cb.bchk.push(ij); bRefresh(cj); }
   else if (a === 'bst'){ var ck = +t.getAttribute('data-c'), cs = CARDS[ck]; if (!cs) return; cs.bs = t.value; cs.bchk = null; cs.bcf = ''; render(); }
-  else if (a === 'me' && t.checked && SRC){ lsSet(ME_KEY, { s:SRC.s === 'q' ? 'q' : 'p', p:SRC.p, k:u2b(SRC.kek) }); render(); }   /* ★ 只存檔名＋金鑰，不存電話 */
+  else if (a === 'me' && t.checked && SRC){ lsSet(ME_KEY, Object.assign({ s:SRC.s === 'q' ? 'q' : 'p', p:SRC.p, k:u2b(SRC.kek) }, FOCUS ? { f:FOCUS.k + ':' + FOCUS.i } : {})); render(); }   /* ★ 只存檔名＋金鑰（＋點的是哪一位：R鍵:序），不存電話 */
 }
-C.stop = function(){ ACTIVE_GEN++; C.active = false; CARDS = []; if (POLL){ clearTimeout(POLL); POLL = null; } };
+C.stop = function(){ ACTIVE_GEN++; C.active = false; CARDS = []; ALL = []; FOCUS = null; if (POLL){ clearTimeout(POLL); POLL = null; } };
 /** 頁面查到之後交給這裡。回 false＝這一版沒開（v.json 沒有 ckv:2），頁面照舊版畫。 */
 C.take = async function(list, src){
   var v = await C.ready;
@@ -576,8 +641,12 @@ C.take = async function(list, src){
   C.stop(); ACTIVE_GEN++; C.active = true;
   SRC = src || C.src || null; C.src = null;
   if (SRC && 'qpm'.indexOf(SRC.s) < 0) SRC.s = 'p';
+  ALL = list.slice(); FOCUS = null;
   CARDS = list.map(function(r){ return { rec:r, live:null, liveS:'', code:'', checked:[], busy:false }; });
-  CARDS.forEach(function(cd){ var pk = K.pick(cd.rec, CFG.stg, C.now()); cd.code = pk.cur; cd.checked = cd.code ? K.defaults(cd.rec, cd.code, null, items()) : []; });
+  /* ★ 12-01 只有一位 → 直接進去；記住我記過是哪一位 → 直接進去；其他 → 先「請點您自己的名字」 */
+  var PL = K.people(list), want = SRC && SRC.f ? String(SRC.f) : '', hit = PL.filter(function(x){ return x.k + ':' + x.i === want; })[0] || (PL.length === 1 ? PL[0] : null);
+  if (hit){ FOCUS = { ri:hit.ri, k:hit.k, i:hit.i }; CARDS = CARDS.filter(function(cd){ return cd.rec.k === hit.k; }); }
+  CARDS.forEach(function(cd){ var pk = K.pick(cd.rec, CFG.stg, C.now()); cd.code = pk.cur; cd.checked = cd.code ? defOf(cd, cd.code, items()) : []; });
   var out = $('gmout'); if (out) out.innerHTML = '';
   render();
   var g = $('gmine'); if (g && g.scrollIntoView) g.scrollIntoView({ block:'start' });
@@ -585,7 +654,7 @@ C.take = async function(list, src){
   fbRead(gen).then(function(){
     if (gen !== ACTIVE_GEN) return;
     /* Firebase 讀到之後，已到的人要從預設勾選拿掉（還沒動過的卡才重算） */
-    CARDS.forEach(function(cd){ if (!cd.touched && cd.code) cd.checked = K.defaults(cd.rec, cd.code, cd.live, items()); });
+    CARDS.forEach(function(cd){ if (!cd.touched && cd.code) cd.checked = defOf(cd, cd.code, items()); });
     render(); schedule(gen);
   });
   return true;
@@ -606,7 +675,7 @@ function boot(){
       if (r.status === 404){ lsSet(ME_KEY, null); return; }
       if (!r.ok) return;
       var f = await r.json(), kek = b64u(me.k), list = await open_(kek, f.c);
-      await C.take(list, { s:'m', p:me.p, kek:kek });
+      await C.take(list, { s:'m', p:me.p, kek:kek, f:me.f || '' });
     } catch (e){}
   })();
 }
