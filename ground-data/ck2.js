@@ -133,6 +133,11 @@ K.mates = function(rec, fi){
 K.cardOf = function(rec, fi){ var cd = rec && rec.cd; if (!cd) return null; var c = cd[fi == null ? 0 : fi]; if (!c || !(c.t || c.b)) return null;
   var t = [], i; for (i = 0; i < (c.t || []).length; i++){ t.push(c.t[i]); if (c.t[i][0] === '飯店房間' && rec.rb) t.push(['同房安排依據', rec.rb]); }
   return { t:t, b:(c.b || []).slice() }; };
+/** ★ 12-02 B：這一筆有小卡（cd）、小卡已公告，但這一位沒有自己的卡 → true（網頁改寫「去哪裡查」，不退回舊欄位） */
+K.noCard = function(rec, fi, cfg){ return !!(rec && rec.cd && !(cfg && cfg.open === false) && !K.cardOf(rec, fi)); };
+K.noCardMsg = function(rec, fi){ var p = (rec && rec.ps || []).filter(function(x){ return x.i === fi; })[0];
+  return p && p.nb ? '這一位報名時沒有寫名字，還沒有個人小卡；請洽您的分院。'
+    : '這一位的個人小卡在他（她）自己的報名資料裡，請用本人報名時的電話查詢；查不到請洽您的分院。'; };
 /** 預設要勾的人：fi（點的那一位）有給就只勾他（他這一段應到、還沒到才勾）；沒給＝舊行為（應到、還沒到的全勾） */
 K.defFor = function(rec, c, live, items, fi){ var d = K.defaults(rec, c, live, items); return fi == null ? d : d.filter(function(i){ return i === fi; }); };
 K.who = function(p){ return p.n ? p.n : (p.i === 0 ? '本人' : '同行者') + '第 ' + (p.i + 1) + ' 位（報名表沒寫名字）'; };
@@ -374,6 +379,7 @@ var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DC
   '.ck2 .ck2where + .ck2back{margin-top:6px}' +
   /* ★ 12-02 紙本小卡全部格：上段（身份…鏟土梯次）、下段（各段交通）；字 ≥17px、每格可換行 */
   '.ck2h{margin:14px 0 2px;padding-top:10px;border-top:2px solid var(--ck-line);font-size:17px;font-weight:700;color:var(--ck-acc);letter-spacing:.04em}' +
+  '.ck2b.ck2nocd{margin:12px 0 0;border:2px solid var(--ck-acc);color:var(--ck-ink);font-size:18px;line-height:1.7}' +   /* ★ 12-02 B */
   '.ck2r.seg{display:block}.ck2r.seg span{display:block;color:var(--ck-acc);font-weight:700;white-space:normal}.ck2r.seg b{display:block;text-align:left;margin-top:2px;line-height:1.65;word-break:break-word}';
 function css(){ if ($('ck2css')) return; var s = D.createElement('style'); s.id = 'ck2css'; s.textContent = CSS; D.head.appendChild(s); }
 function srcL(s){ return SRC_L[s] || s || ''; }
@@ -455,6 +461,8 @@ function cardMain(cd, ci){
   if (pc){
     h += rows.map(rowH).join('') + pc.t.map(function(x){ return rowH([x[0], x[1], x[0] === '同房安排依據' ? 1 : 0]); }).join('');
     if (pc.b.length) h += '<div class="ck2h">交通與攜帶物品</div>' + pc.b.map(function(x){ return rowH([x[0], x[1], 2]); }).join('');
+  } else if (K.noCard(r, fi == null ? 0 : fi, CFG)){   // ★ 12-02 B：這一筆有小卡、只有這一位沒有 → 講清楚去哪裡查，不畫本人那一行的房號車次（會看錯）
+    h += rows.map(rowH).join('') + '<div class="ck2b ck2nocd" role="note">' + K.esc(K.noCardMsg(r, fi == null ? 0 : fi)) + '</div>';
   } else {
     if (card) rows = rows.concat([['飯店', r.ho], ['房號', r.rm]], r.rb ? [['同房安排依據', r.rb, 1]] : [], [['車次', r.bus], ['小組', r.gp], ['組長', r.ld]]);
     h += rows.map(rowH).join('');
