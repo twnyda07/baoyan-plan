@@ -365,8 +365,8 @@ var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DC
 function css(){ if ($('ck2css')) return; var s = D.createElement('style'); s.id = 'ck2css'; s.textContent = CSS; D.head.appendChild(s); }
 function srcL(s){ return SRC_L[s] || s || ''; }
 /* 卡片＝報到那一塊（cardMain）＋回報系統本人勾那一塊（brpHTML，放在卡片最下面） */
-/* ★ 12-01 換新版上線前補齊舊版卡片有的東西（不可因為換版就不見）：小卡標題 tt、同行 mt、同房安排依據 rb、取消報名 cx（12/10 23:59 截止，後台同一時間關）。 */
-var CX_END = Date.parse('2026-12-10T23:59:59+08:00');
+/* ★ 12-01 換新版上線前補齊舊版卡片有的東西（不可因為換版就不見）：小卡標題 tt、同行 mt、同房安排依據 rb、取消報名 cx（12/5（六）23:59 截止，後台同一時間關；寺方 12-01 由 12/10 改 12/5）。 */
+var CX_END = Date.parse('2026-12-05T23:59:59+08:00');
 function ttHTML(r){ return r.tt ? '<div class="ck2tt">' + K.esc(r.tt).split('\u3000').map(function(x){ return '<span>' + x + '</span>'; }).join('\u3000') + '</div>' : ''; }
 function cxHTML(r){ return (r.cx && /^https:\/\/script\.google\.com\//.test(r.cx) && C.now() < CX_END) ? '<a class="ck2cx" href="' + K.esc(r.cx) + '" target="_blank" rel="noopener nofollow">不能來了？取消報名（也可以只取消幾位同行者）</a>' : ''; }
 function cardHTML(cd, ci){ var m = cardMain(cd, ci); return m.slice(0, m.length - 6) + brpHTML(cd, ci) + cxHTML(cd.rec) + '</div>'; }
