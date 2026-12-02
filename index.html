@@ -1541,7 +1541,7 @@ $('gmq').onsubmit=async function(e){e.preventDefault();
 })();
 </script>
 <script>(function(){var c=document.getElementById('gcancel');if(!c)return;if(Date.now()>Date.parse('2026-12-05T23:59:59+08:00'))c.innerHTML='<div class="lbl">取消報名</div><p>線上取消已在 12/5（六）晚上 11:59 截止，要取消或更改請聯絡您的分院窗口（電話在下方）。</p>';})();</script>
-<script src="/ground-data/ck2.js" defer></script>
+<script>/* 12-02：ck2.js 帶版本號（每 5 分鐘換一次），避免手機留著舊版查詢畫面 */(function(){var s=document.createElement("script");s.src="/ground-data/ck2.js?v="+Math.floor(Date.now()/300000);s.async=false;document.head.appendChild(s);})();</script>
 <script src="/ground-data/phone_norm.js" defer></script>
 <script>
 (function(){
