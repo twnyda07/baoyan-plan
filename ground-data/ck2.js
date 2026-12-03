@@ -140,6 +140,18 @@ K.noCardMsg = function(rec, fi){ var p = (rec && rec.ps || []).filter(function(x
     : '這一位的個人小卡在他（她）自己的報名資料裡，請用本人報名時的電話查詢；查不到請洽您的分院。'; };
 /** 預設要勾的人：fi（點的那一位）有給就只勾他（他這一段應到、還沒到才勾）；沒給＝舊行為（應到、還沒到的全勾） */
 K.defFor = function(rec, c, live, items, fi){ var d = K.defaults(rec, c, live, items); return fi == null ? d : d.filter(function(i){ return i === fi; }); };
+/** ★ 12-03 寺方本人「但不要遮字」：網站檔（build.mjs）印全名，但 Firebase 即時那一份（後台 pplAttachLive_）的名字還是遮一字的。
+ *  即時那一份的名字＝網站檔全名遮一字之後的樣子 → 留全名（只換名字，報到狀態照即時那一份）；對不上＝照即時那一份（不猜）。遮法同後台 phMaskName_。 */
+K.mask = function(n){ n = String(n == null ? '' : n).trim(); if (!n) return '';
+  if (/[A-Za-z]/.test(n)) return n.split(/\s+/).map(function(w){ return w ? w.charAt(0) + '***' : ''; }).join(' ');
+  var a = Array.from ? Array.from(n) : n.split(''); if (a.length === 1) return n; if (a.length === 2) return a[0] + '○';
+  return a[0] + new Array(a.length - 1).join('○') + a[a.length - 1]; };
+K.keepNames = function(rec, o){
+  if (!rec || !o) return o; var st = {};
+  (rec.ps || []).forEach(function(p){ if (p && p.n) st[p.i] = p.n; });
+  if (o.n && rec.n && o.n !== rec.n && K.mask(rec.n) === o.n) o.n = rec.n;
+  (o.ps || []).forEach(function(p){ var s = p && st[p.i]; if (s && p.n && p.n !== s && K.mask(s) === p.n) p.n = s; });
+  return o; };
 K.who = function(p){ return p.n ? p.n : (p.i === 0 ? '本人' : '同行者') + '第 ' + (p.i + 1) + ' 位（報名表沒寫名字）'; };
 K.short = function(p){ return p.n ? p.n : '第 ' + (p.i + 1) + ' 位'; };
 /** 按鈕正上方的摘要：「這次報到：王○明＋2 位　未到：1 位（陳○華）」 */
@@ -308,6 +320,7 @@ async function fbRead(gen){
       if (cd.live && (o.pat || 0) < (cd.live.pat || 0)) continue;   // 舊的不蓋新的
       var s = JSON.stringify(o);
       if (s !== cd.liveS){ cd.liveS = s; cd.live = o; ch = true;
+        K.keepNames(cd.rec, o);   // ★ 12-03 即時那一份的遮罩名不蓋掉網站檔的全名
         ['br', 'ho', 'rm', 'bus', 'gp', 'ld', 'n'].forEach(function(f){ if (f in o) cd.rec[f] = o[f]; });
         if (Array.isArray(o.ps) && o.ps.length) cd.rec.ps = o.ps; }
     } catch (e){}   /* Firebase 不通：照舊顯示黃色，不報錯 */
