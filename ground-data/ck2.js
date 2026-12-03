@@ -355,6 +355,7 @@ var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DC
   '.ck2r{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--ck-line)}.ck2r span{color:var(--ck-mute);flex:0 0 auto;white-space:nowrap}.ck2r b{font-weight:600;text-align:right}' +
   '.ck2tt{text-align:center;color:var(--ck-acc);font-weight:700;letter-spacing:.08em;line-height:1.6;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--ck-line)}.ck2tt span{display:inline-block;white-space:nowrap}' +
   '.ck2r.long{display:block}.ck2r.long b{display:block;text-align:left;margin-top:4px;line-height:1.6}' +
+  '.ck2cxoff{opacity:.45;cursor:not-allowed}.ck2cxdl{margin:6px 0 0;text-align:center;font-size:16px;font-weight:700;color:var(--ck-ri)}' +
   '.ck2cx{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;padding:6px 10px;text-align:center;border-radius:12px;border:1px solid var(--ck-ri);color:var(--ck-ri);font-size:17px;text-decoration:none}' +
   '.ck2 .ck2multi{margin:10px 0 0;background:var(--ck-bg);color:var(--ck-ink);border:1px solid var(--ck-line);font-weight:700}' +
   '.ck2sec{margin-top:12px;padding-top:12px;border-top:2px solid var(--ck-line)}.ck2stg{font-weight:700;font-size:18px;margin-bottom:6px;color:var(--ck-acc)}' +
@@ -400,9 +401,14 @@ function css(){ if ($('ck2css')) return; var s = D.createElement('style'); s.id 
 function srcL(s){ return SRC_L[s] || s || ''; }
 /* 卡片＝報到那一塊（cardMain）＋回報系統本人勾那一塊（brpHTML，放在卡片最下面） */
 /* ★ 12-01 換新版上線前補齊舊版卡片有的東西（不可因為換版就不見）：小卡標題 tt、同行 mt、同房安排依據 rb、取消報名 cx（12/5（六）23:59 截止，後台同一時間關；寺方 12-01 由 12/10 改 12/5）。 */
-var CX_END = Date.parse('2026-12-05T23:59:59+08:00');
+/* ★ 寺方本人 12-03 20:5x：取消截止改 12/10 23:59（取代 12-01 的 12/5）。CX_END＝第一個「關閉」時刻（12/11 00:00:00 台北）；後台（模組_自助取消.gs SC_CLOSE_MS_）同一刻起拒收——真正擋的是後台。
+   截止前：取消鈕下一行「12/10（四）23:59 截止」；截止後：灰色不可按＋「線上取消已於 12/10（四）23:59 截止，如需取消請聯絡所屬分院。」（列印不印這兩樣） */
+var CX_END = Date.parse('2026-12-11T00:00:00+08:00'), CX_TXT = '12/10（四）23:59';
+var CX_MSG = '線上取消已於 ' + CX_TXT + ' 截止，如需取消請聯絡所屬分院。';
 function ttHTML(r){ return r.tt ? '<div class="ck2tt">' + K.esc(r.tt).split('\u3000').map(function(x){ return '<span>' + x + '</span>'; }).join('\u3000') + '</div>' : ''; }
-function cxHTML(r){ return (r.cx && /^https:\/\/script\.google\.com\//.test(r.cx) && C.now() < CX_END) ? '<a class="ck2cx" href="' + K.esc(r.cx) + '" target="_blank" rel="noopener nofollow">不能來了？取消報名（也可以只取消幾位同行者）</a>' : ''; }
+function cxHTML(r){
+  if (C.now() >= CX_END) return '<span class="ck2cx ck2cxoff" role="button" aria-disabled="true">線上取消已截止</span><p class="ck2cxdl">' + K.esc(CX_MSG) + '</p>';
+  return (r.cx && /^https:\/\/script\.google\.com\//.test(r.cx)) ? '<a class="ck2cx" href="' + K.esc(r.cx) + '" target="_blank" rel="noopener nofollow">不能來了？取消報名（也可以只取消幾位同行者）</a><p class="ck2cxdl">' + K.esc(CX_TXT) + ' 截止</p>' : ''; }
 function cardHTML(cd, ci){ var m = cardMain(cd, ci); return m.slice(0, m.length - 6) + brpHTML(cd, ci) + cxHTML(cd.rec) + '</div>'; }
 function bLabel(c){ var x = (CFG.brp || []).filter(function(y){ return y.c === c; })[0]; return x || { c:c, l:c }; }
 function brpHTML(cd, ci){
@@ -675,7 +681,7 @@ function prtMake(){
   [].forEach.call(cs, function(c){ var x = c.cloneNode(true); x.removeAttribute('id');
     [].slice.call(x.querySelectorAll('[id]')).forEach(function(e){ e.removeAttribute('id'); });
     var sc = x.querySelector('.ck2sec'); if (sc){ while (sc.nextSibling) sc.parentNode.removeChild(sc.nextSibling); sc.parentNode.removeChild(sc); }
-    [].slice.call(x.querySelectorAll('button,a,.ck2where')).forEach(function(e){ if (e.parentNode) e.parentNode.removeChild(e); });
+    [].slice.call(x.querySelectorAll('button,a,.ck2where,.ck2cxoff,.ck2cxdl')).forEach(function(e){ if (e.parentNode) e.parentNode.removeChild(e); });
     w.appendChild(x); });
   box.appendChild(w); D.body.classList.add('ck2prt'); return true; }
 function prtDone(){ D.body.classList.remove('ck2prt'); var b = $('ck2prt'); if (b) b.innerHTML = ''; }
