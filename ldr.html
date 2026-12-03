@@ -1,4 +1,4 @@
-<!doctype html><!-- 主控台/產生負責人靜態頁.mjs 產生，不要手改；來源 LDR_APP_HTML_ 指紋 455ed035c28fd449 --><html lang="zh-Hant"><head><title>動土大典　我負責的</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><!-- 主控台/產生負責人靜態頁.mjs 產生，不要手改；來源 LDR_APP_HTML_ 指紋 f9106d98f81abb7c --><html lang="zh-Hant"><head><title>動土大典　我負責的</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 :root{--bg:#F4F0E6;--card:#FFFDF8;--ink:#26221C;--mut:#5B5448;--line:#DDD5C4;--acc:#1F3A5F;--ok:#2B6A3D;--okbg:#E7F1E8;--warn:#8A4B00;--wbg:#FBF0DC;--bad:#9E2A2A;--bbg:#F8E6E3}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;font-size:17px;line-height:1.5}
 #app{max-width:720px;margin:0 auto;padding:12px 16px 120px}
@@ -162,7 +162,7 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  function cred(){var o={dev:dev()};if(LB.demo){o.demo=1;o.dz=dz();return o}if(LB.t)o.t=LB.t;else if(LB.q)o.q=LB.q;else if(LB.s)o.s=LB.s;else o.nm=NM;if(PID)o.pid=PID;return o}
  function toast(t,kind,ms){var e=$("toast");e.className=kind||"";e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(function(){e.style.display="none"},ms||4000)}
  /* ★ 11-21 23:1x 寺方本人「每個步驟存取時都顯示秒數」：quiet＝背景輪詢（不顯示）；其他一律顯示「已等候 X.X 秒」（模組_等候顯示.gs） */
- var WAITNM={leaderNP:"確認電話",leaderLoad:"讀取您負責的名單",leaderSubmit:"送出報到",leaderWho:"查這張小卡是誰",brpLoad:"讀取回報資料",brpSubmit:"送出回報",leaderLogout:"登出",lctLoad:"讀取事先聯絡名單",ldrDemoCall:"讀取示範資料"};
+ var WAITNM={leaderNP:"確認電話、讀取名單",leaderLoad:"讀取您負責的名單",leaderSubmit:"送出報到",leaderWho:"查這張小卡是誰",brpLoad:"讀取回報資料",brpSubmit:"送出回報",leaderLogout:"登出",lctLoad:"讀取事先聯絡名單",ldrDemoCall:"讀取示範資料"};
  /* ★ 12-01 寺方本人「讀取時要顯示秒數」：超過 30 秒還沒回 → 等候條出「重試」＝同一個參數物件（同一個操作編號）再送一次；
     grp＝這一個動作的幾次送出共用：先回來的成功那一次才交給畫面（晚到的那一次不再重畫），失敗只認最新那一次。 */
  function run(fn,arg,ok,fail,quiet,grp){var g=window.google&&google.script&&google.script.run;if(!g){if(fail)fail({message:"no google.script"});return}
@@ -193,11 +193,14 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
  if(String(PH).replace(/[^0-9]/g,"").length<8){toast("請輸入報名時填的完整電話（手機 10 碼）","bad");$("ph").focus();return}
  if(!phTry(PH)){drawEntry("這支手機 1 分鐘內試了太多支不同的電話，為了保護大家的資料，請等 1 分鐘再試。請用您自己報名時填的電話登入。");return}
  NPB=1;var b=$("go");b.disabled=true;b.textContent="核對中…";
- run("leaderNP",{ph:PH,dev:dev()},function(r){NPB=0;if(r&&r.ok&&r.s){LB.s=r.s;PH="";load(0);return}drawEntry((r&&r.msg)||"查不到，請再試一次")},
+ run("leaderNP",{ph:PH,dev:dev(),wv:1},function(r){NPB=0;if(r&&r.ok&&r.s){LB.s=r.s;PH="";if(r.v&&r.v.ok){ldGot(r.v,0);return}load(0);return}drawEntry((r&&r.msg)||"查不到，請再試一次")},
  function(){NPB=0;drawEntry("連不上網路，請確認手機有網路後再按一次。")})}
  function load(bg){if(BUSYLOAD)return;BUSYLOAD=1;var o=cred();if(bg){o.w=W;if(V&&V.sx)o.sx=V.sx;if(V&&V.al)o.alv=V.al.v}var t0=Date.now();
  if(!bg&&!V)$("app").innerHTML="<div class='card'>讀取中…</div>";
- run("leaderLoad",o,function(r){BUSYLOAD=0;OFF=0;
+ run("leaderLoad",o,function(r){BUSYLOAD=0;OFF=0;ldGot(r,bg)},
+ function(e){BUSYLOAD=0;if(!bg)$("app").innerHTML="<div class='card'><div class='warn'>連不上網路，請確認手機有網路後再按一次。</div><button class='pri' onclick='load(0)'>再試一次</button></div>";else OFF=1;drawBar()},bg)}
+ /* ★ 12-03 寺方本人「登入超過10秒…不可以這麼久」：讀到的名單怎麼畫（load 與登入共用；登入那一趟 leaderNP 直接帶回名單＝少一趟後台） */
+ function ldGot(r,bg){
   if(!r||!r.ok){if(bg)return;if(LB.demo&&typeof demoErr==="function"){demoErr((r&&r.msg)||"讀不到示範資料，請再試一次");return}if(r&&LB.s&&(r.expired||r.revoked)){LB.s="";drawEntry(r.msg);return}if(r&&(r.closed||r.revoked||r.bad)&&(LB.t||LB.q)){$("app").innerHTML="<div class='card'><h1>我負責的</h1><div class='warn'>"+esc(r.msg)+"</div><a class='btn' href='"+esc(LB.u)+"?p=ldr' target='_top'>改用輸入電話</a></div>";return}
    drawEntry((r&&r.msg)||"查不到，請再試一次");return}
   if(r.choose){if(LB.t||LB.q||LB.s){drawPick(r.choose)}else drawEntry("",r.choose);return}
@@ -206,8 +209,7 @@ table.p{border-collapse:collapse;width:100%;font-size:13px}table.p td,table.p th
   if(r.st&&V){W=r.w||W;var sig0=JSON.stringify(V.groups.map(function(g){return g.m.map(function(m){return [m.s,m.pst]})}));var al0=JSON.stringify(V.al&&[V.al.h,V.al.z]);if(r.al)V.al=r.al;V.at=r.at||V.at;V.groups.forEach(function(g){g.m.forEach(function(m){m.s=(r.s&&r.s[m.k])||{};if(r.pst&&r.pst[m.k])m.pst=r.pst[m.k]})});
    if(JSON.stringify(V.groups.map(function(g){return g.m.map(function(m){return [m.s,m.pst]})}))!==sig0||JSON.stringify(V.al&&[V.al.h,V.al.z])!==al0||Q.length)draw();return}   /* 沒變就不重畫（不打斷正在按的手） */
   V=r;W=r.w||"";PID=r.pid;if(!GK||!gOf(GK))GK=gAuto(r.groups);draw();startPoll();alStartTick();if(LB.demo&&typeof demoAfter==="function")demoAfter();
-  },
- function(e){BUSYLOAD=0;if(!bg)$("app").innerHTML="<div class='card'><div class='warn'>連不上網路，請確認手機有網路後再按一次。</div><button class='pri' onclick='load(0)'>再試一次</button></div>";else OFF=1;drawBar()},bg)}
+  }
  function drawPick(L){var h="<h1>我負責的</h1><div class='card'><b>"+(LB.s?"這支電話登記了好幾位負責人，請點您自己：":"這一筆報名裡有好幾位負責人，請點您自己：")+"</b>";
  for(var i=0;i<L.length;i++)h+="<div style='margin-top:8px'><button style='width:100%;justify-content:flex-start' data-pid='"+esc(L[i].pid)+"'>"+esc(L[i].nm)+"："+esc(L[i].label)+"</button></div>";
  $("app").innerHTML=h+"</div>";var bs=document.querySelectorAll("[data-pid]");for(var j=0;j<bs.length;j++)bs[j].onclick=function(){PID=this.getAttribute("data-pid");load(0)}}
@@ -842,6 +844,9 @@ function ckwPost(calls,ok,fail){var ac=window.AbortController?new AbortControlle
  .then(function(r){return r.json()}).then(function(R){clearTimeout(to);if(!R||!R.ok||!R.out){fail({message:(R&&R.msg)||"後台沒有回應"});return}ok(R)},
   function(e){clearTimeout(to);fail({message:String(e&&e.message||e)})})}
 function run(fn,arg,ok,fail,quiet){arg=arg||{};ok=ok||function(){};var now=Date.now(),bg=fn==="leaderLoad"&&("w" in arg),fbShown=0,fresh=0,k;
+ /* ★ 12-03（寺方本人「登入超過10秒」）：s.html 登入那一趟已經帶回名單（sessionStorage ldr_hv，同一個登入代碼、2 分鐘內）→ 直接畫、不再叫後台；一讀就刪 */
+ if(fn==="leaderLoad"&&!bg&&arg.s){var hv=null;try{hv=JSON.parse(sessionStorage.getItem("ldr_hv")||"null");sessionStorage.removeItem("ldr_hv")}catch(e){hv=null}
+  if(hv&&hv.s===arg.s&&hv.v&&hv.v.ok&&now-Number(hv.at||0)<120000&&now>=Number(hv.at||0)&&(!arg.pid||String(arg.pid)===String(hv.v.pid||""))){setTimeout(function(){ok(hv.v)},0);return}}
  if(bg){delete arg.sx;if(arg.w&&now-CKW_BG<15000){setTimeout(function(){ok({ok:true,same:1,w:arg.w})},0);return}CKW_BG=now}
  if(fn==="brpLoad"&&!arg.rv&&CKW_PF&&now-CKW_PF.at<60000&&CKW_PF.c===ckwCred({t:arg.t,q:arg.q,s:arg.s,nm:arg.nm})&&(!arg.pid||arg.pid===CKW_PF.r.pid)&&(!arg.sid||arg.sid===CKW_PF.r.sid)){var pr=CKW_PF.r;CKW_PF=null;setTimeout(function(){ok(pr)},0);return}
  var calls=[[fn,arg]],pf=fn==="leaderLoad"&&!bg&&LB.rpt;
