@@ -126,13 +126,17 @@ h1{font-size:1.4rem;color:var(--by-gold-bright);letter-spacing:.08em;font-weight
     if (!phTry(p)){ say('這支手機 1 分鐘內試了太多支不同的電話，為了保護大家的資料，請等 1 分鐘再試。請用您自己報名時填的電話登入。'); return; }
     busy = true; go.disabled = true; go.textContent = '核對中，請稍候…'; say('');
     var ac = window.AbortController ? new AbortController() : null, to = setTimeout(function(){ if (ac) ac.abort(); }, 25000);
-    fetch(EXEC, {method:'POST', body:new URLSearchParams({p:'ldrnp', ph:p, dev:dev()}), signal:ac ? ac.signal : undefined})
+    fetch(EXEC, {method:'POST', body:new URLSearchParams({p:'ldrnp', ph:p, dev:dev(), wv:'1'}), signal:ac ? ac.signal : undefined})
       .then(function(r){ return r.json(); })
       .then(function(r){
         clearTimeout(to);
         if (r && r.ok && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?p=ldr&s=[A-Za-z0-9]{32}$/.test(String(r.url || ''))){
           go.textContent = '核對成功，進入中…'; ph.value = '';
-          location.href = 'ldr.html#s=' + String(r.url).split('&s=')[1]; return;   // 整合 1121：進建寺網站靜態負責人頁（秒開；ldr.html 從 # 讀 s，# 後面不送伺服器）
+          var sc = String(r.url).split('&s=')[1];
+          /* ★ 12-03 寺方本人「登入超過10秒…不可以這麼久」：登入這一趟後台已經把名單一起帶回來（wv）→ 交給 ldr.html 直接畫，不必再跑一趟後台。
+             放 sessionStorage（只有這個分頁、同一個網站看得到），ldr.html 一讀就刪；2 分鐘內沒用到也不算數。 */
+          try { if (r.v && r.v.ok) sessionStorage.setItem('ldr_hv', JSON.stringify({s:sc, at:Date.now(), v:r.v})); } catch (eH){}
+          location.href = 'ldr.html#s=' + sc; return;   // 整合 1121：進建寺網站靜態負責人頁（秒開；ldr.html 從 # 讀 s，# 後面不送伺服器）
         }
         done(); say((r && r.msg) || '這支電話查不到小組長，請確認是報名時填的電話。');
       })
