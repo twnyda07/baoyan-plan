@@ -393,7 +393,9 @@ var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DC
   /* ★ 12-02 紙本小卡全部格：上段（身份…鏟土梯次）、下段（各段交通）；字 ≥17px、每格可換行 */
   '.ck2h{margin:14px 0 2px;padding-top:10px;border-top:2px solid var(--ck-line);font-size:17px;font-weight:700;color:var(--ck-acc);letter-spacing:.04em}' +
   '.ck2b.ck2nocd{margin:12px 0 0;border:2px solid var(--ck-acc);color:var(--ck-ink);font-size:18px;line-height:1.7}' +   /* ★ 12-02 B */
-  '.ck2r.seg{display:block}.ck2r.seg span{display:block;color:var(--ck-acc);font-weight:700;white-space:normal}.ck2r.seg b{display:block;text-align:left;margin-top:2px;line-height:1.65;word-break:break-word}';
+  '.ck2r.seg{display:block}.ck2r.seg span{display:block;color:var(--ck-acc);font-weight:700;white-space:normal}.ck2r.seg b{display:block;text-align:left;margin-top:2px;line-height:1.65;word-break:break-word}' +
+  '.ck2prtb{display:block;width:100%;min-height:48px;margin:14px 0 0;border:1.5px solid var(--ck-acc);border-radius:10px;background:transparent;color:var(--ck-acc);font-size:17px;font-weight:700;cursor:pointer}#ck2prt{display:none}' +
+  '@media print{body.ck2prt>*:not(#ck2prt){display:none!important}body.ck2prt #ck2prt{display:block!important}#ck2prt .ck2{--ck-bg:#fff;--ck-ink:#000;--ck-mute:#444;--ck-line:#999;--ck-acc:#5A4320}#ck2prt .ck2card{border:0;margin:0 0 12px;padding:0;background:#fff;color:#000;font-size:13pt;break-after:page}#ck2prt .ck2card:last-child{break-after:auto}#ck2prt .ck2r{break-inside:avoid}}';
 function css(){ if ($('ck2css')) return; var s = D.createElement('style'); s.id = 'ck2css'; s.textContent = CSS; D.head.appendChild(s); }
 function srcL(s){ return SRC_L[s] || s || ''; }
 /* 卡片＝報到那一塊（cardMain）＋回報系統本人勾那一塊（brpHTML，放在卡片最下面） */
@@ -474,6 +476,7 @@ function cardMain(cd, ci){
   if (pc){
     h += rows.map(rowH).join('') + pc.t.map(function(x){ return rowH([x[0], x[1], x[0] === '同房安排依據' ? 1 : 0]); }).join('');
     if (pc.b.length) h += '<div class="ck2h">交通與攜帶物品</div>' + pc.b.map(function(x){ return rowH([x[0], x[1], 2]); }).join('');
+    h += '<button type="button" class="ck2prtb" data-a="prt" data-c="' + ci + '">列印這張小卡</button>';   // ★ 12-03 寺方「列印也是完整版」：只印這張卡（prtMake）
   } else if (K.noCard(r, fi == null ? 0 : fi, CFG)){   // ★ 12-02 B：這一筆有小卡、只有這一位沒有 → 講清楚去哪裡查，不畫本人那一行的房號車次（會看錯）
     h += rows.map(rowH).join('') + '<div class="ck2b ck2nocd" role="note">' + K.esc(K.noCardMsg(r, fi == null ? 0 : fi)) + '</div>';
   } else {
@@ -663,6 +666,20 @@ function send2(ci){
   trySend(it).then(function(){ if (C.active) render(); schedule(ACTIVE_GEN); });
   schedule(ACTIVE_GEN);
 }
+/* ★ 12-03 寺方本人「列印也是完整版」（主線：列印要給那張卡，不是整個首頁 29 頁）：畫面上的卡（點的那一位；沒點＝全部）複製到 body 最外層 #ck2prt，
+   @media print 只印它；報到／回報／取消那幾塊與按鈕不印。按「列印這張小卡」或瀏覽器選單的列印（beforeprint）都走這一條；沒有卡＝照舊印整頁。 */
+function prtMake(){
+  var cs = D.querySelectorAll('#gmlist .ck2card:not(.ck2pick)'); if (!cs.length) return false;
+  var box = $('ck2prt'); if (!box){ box = D.createElement('div'); box.id = 'ck2prt'; D.body.appendChild(box); }
+  box.innerHTML = ''; var w = D.createElement('div'); w.className = 'ck2';
+  [].forEach.call(cs, function(c){ var x = c.cloneNode(true); x.removeAttribute('id');
+    [].slice.call(x.querySelectorAll('[id]')).forEach(function(e){ e.removeAttribute('id'); });
+    var sc = x.querySelector('.ck2sec'); if (sc){ while (sc.nextSibling) sc.parentNode.removeChild(sc.nextSibling); sc.parentNode.removeChild(sc); }
+    [].slice.call(x.querySelectorAll('button,a,.ck2where')).forEach(function(e){ if (e.parentNode) e.parentNode.removeChild(e); });
+    w.appendChild(x); });
+  box.appendChild(w); D.body.classList.add('ck2prt'); return true; }
+function prtDone(){ D.body.classList.remove('ck2prt'); var b = $('ck2prt'); if (b) b.innerHTML = ''; }
+C.prtMake = prtMake; C.prtDone = prtDone;
 function onClick(e){
   var t = e.target.closest ? e.target.closest('[data-a]') : null; if (!t || !C.active) return;
   var a = t.getAttribute('data-a'), ci = +t.getAttribute('data-c');
@@ -674,6 +691,7 @@ function onClick(e){
   else if (a === 'tagain'){ e.preventDefault(); var ca = CARDS[ci]; if (!ca) return; ca.tdone = null; ca.cf = false; ca.checked = defOf(ca, ca.code, items()); render(); }
   else if (a === 'tend'){ e.preventDefault(); var ce = CARDS[ci]; if (!ce) return; ce.trial = ''; ce.tdone = null; ce.cf = false; ce.code = ''; ce.checked = []; render(); }
   else if (a === 'alt'){ e.preventDefault(); var cd = CARDS[ci]; cd.code = t.getAttribute('data-code'); cd.cf = false; cd.checked = defOf(cd, cd.code, items()); render(); }
+  else if (a === 'prt'){ e.preventDefault(); if (prtMake()) setTimeout(function(){ try { W.print(); } catch (x){} }, 60); }
   else if (a === 'pick'){ e.preventDefault(); focus(+t.getAttribute('data-r'), +t.getAttribute('data-i')); }
   else if (a === 'who'){ e.preventDefault(); FOCUS = null; CARDS = ALL.map(function(r){ return CARDS.filter(function(x){ return x.rec.k === r.k; })[0] || { rec:r, live:null, liveS:'', code:'', checked:[], busy:false }; }); render(); goTo($('gmlist')); }
   else if (a === 'bgo'){ e.preventDefault(); var cb = CARDS[ci]; if (!cb) return; cb.bcf = 'u'; render(); goTo($('ck2bcf' + ci)); }
@@ -733,6 +751,7 @@ function boot(){
   if (!RS){ RS = setInterval(resendLoop, C.T.resend); C.ready.then(resendLoop); }
   W.addEventListener('online', resendLoop);
   D.addEventListener('visibilitychange', function(){ if (C.active && !C.isHidden()) C.kick(); });
+  if (!W.__ck2prt){ W.__ck2prt = 1; W.addEventListener('beforeprint', function(){ if (!D.body.classList.contains('ck2prt')) prtMake(); }); W.addEventListener('afterprint', prtDone); }
   var me = lsGet(ME_KEY, null);
   if (me && me.p && me.k && !/[#&]q=/.test(W.location.hash || '')) (async function(){
     var v = await C.ready; if (!v || !C.on()) return;
