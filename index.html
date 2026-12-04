@@ -567,10 +567,6 @@ nav.hasmore::after{display:block}
 .gmq .gbtn{min-height:48px}
 .gmmsg{margin:10px 0;padding:10px 12px;border-radius:10px;font-size:.96rem;line-height:1.7;background:rgba(182,205,240,.1);color:var(--by-sky)}
 .gmmsg.ok{background:rgba(143,209,158,.12);color:#A9DDB5}.gmmsg.bad{background:rgba(241,156,156,.12);color:#F3B4B4}
-/* ★ 12-01 讀取中秒數（寺方：看到秒數才不會以為當機一直按）；按鈕變灰防重按；超過 30 秒出「重試」 */
-.gmmsg .gmsec{font-size:1.12rem;font-weight:700;font-variant-numeric:tabular-nums}.gmmsg .gmslow{display:block;margin-top:4px;font-weight:700;color:var(--by-gold-bright)}
-.gmmsg .gmretry{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:8px;font-size:17px}
-.gmq .gbtn:disabled{opacity:.45;filter:grayscale(1);cursor:wait}
 .gmcard{margin:12px 0 0;padding:14px 16px;border:1px solid rgba(212,175,106,.28);border-radius:12px;background:rgba(11,32,56,.35)}
 .gmcard .nm{font-size:1.25rem;color:var(--by-gold-bright);margin:0 0 6px}
 .gmcard .tt span{display:inline-block;white-space:nowrap}
@@ -585,7 +581,7 @@ nav.hasmore::after{display:block}
 .gcancelb,.gmcx{min-height:48px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid rgba(241,156,156,.6);color:#F3B4B4}
 .gmcard .gmcx{margin-top:10px;width:100%}
 @media(max-width:820px){.gcancelb{width:100%}}
-.gmcard .gbtn{margin-top:10px}
+.gmcard .gbtn{margin-top:10px}.gmcard .qr{display:flex;justify-content:center;margin-top:10px}.gmcard .qr svg{width:150px;height:150px;background:#fff;padding:6px;border-radius:8px}
 @media(max-width:820px){.gmq .gbtn{flex:1 1 100%}}
 /* 本站資訊（寶嚴禪寺所有開發一律附） */
 .siteinfo{margin:34px auto 0; max-width:720px; text-align:left; font-size:16px; line-height:1.85; color:var(--by-ivory);
@@ -735,19 +731,18 @@ nav.hasmore::after{display:block}
         <p class="gctanote">「報名影片教學」示範報名表的填寫方式；「動土大典報名」為參加大典，「報名志工」為擔任大典志工；「登記牌位暨報名三皈五戒」連往寶嚴禪寺報名系統，以姓名與手機號碼登入後辦理。</p>
         <div class="gmine" id="gmine">
           <div class="lbl">已經報名了？查自己的安排</div>
-          <p>輸入報名時填的<b>完整電話</b>（本人或同行家人的電話都可以），會列出這支電話報名的每一位，<b>點自己的名字</b>就看到自己的小組、遊覽車與房號，以及大會的最新安排；12/25、12/26 報到也是點自己的名字後，在自己的手機上按「報到」。內容會隨大會作業陸續更新，出發前請再查一次。</p>
+          <p>輸入報名時填的<b>完整電話</b>（本人或同行家人的電話都可以），即可查詢您的小組、遊覽車與房號，以及大會的最新安排；掃通知單上的 QR code 也會直接開。內容會隨大會作業陸續更新，出發前請再查一次。</p>
           <form class="gmq" id="gmq" autocomplete="off" onsubmit="return false">
             <input id="gmp" name="q_x" type="tel" inputmode="tel" autocomplete="off" placeholder="例如 0912-345-678" aria-label="報名時填的電話">
             <button class="gbtn gmineb" id="gmgo" type="submit">查詢我的安排</button>
           </form>
           <div id="gmout" aria-live="polite"></div>
           <div id="gmlist"></div>
-          <p class="note">個人小卡跟紙本小卡一樣，印全名，並列出各段小組長的姓名與電話方便聯絡；不會顯示證件號碼與出生日期。您輸入的電話只在您的手機上用來解開資料，不會送出。</p>
+          <p class="note">為保護個資，姓名以中間字遮蔽顯示，且不會顯示電話、證件號碼與出生日期；您輸入的電話只在您的手機上用來解開資料，不會送出。</p>
           <div class="gcancel" id="gcancel">
             <div class="lbl">不能來了？取消報名</div>
-            <p>輸入<b>報名者本人姓名</b>＋<b>報名時的完整電話</b>，逐一勾選要取消的人，檢查後送出，<b>送出即生效</b>（不用等工作人員電話）。線上取消到 <b>12/10（四）23:59</b>，之後請聯絡所屬分院。</p>
+            <p>輸入<b>報名者本人姓名</b>＋<b>報名時的完整電話</b>，逐一勾選要取消的人，檢查後送出，<b>送出即生效</b>（不用等工作人員電話）。線上取消到 <b>12/5（六）晚上 11:59</b>，之後請聯絡您的分院窗口。</p>
             <a class="gbtn gcancelb" id="gcancelb" href="https://script.google.com/macros/s/AKfycbyxgmpID1zRAxC5YiJyc_zaFWIww5lDov0ph07CT6HqBvTNAPiY1gLklPnX3BSjE8ag/exec?p=cancel" target="_blank" rel="noopener nofollow">取消報名　→</a>
-            <p class="gcxdl" style="margin:6px 0 0;text-align:center;font-size:16px;font-weight:700">12/10（四）23:59 截止</p>
           </div>
         </div>
         <div class="gremind">
@@ -763,7 +758,7 @@ nav.hasmore::after{display:block}
           <div class="lbl">護持建寺</div>
           <p>建寺護持與大典報名分屬不同事項，敬請分別辦理。<a href="#support">護持方式請見護持專區</a>。</p>
         </div>
-        <p class="gquery"><a href="https://script.google.com/macros/s/AKfycbyxgmpID1zRAxC5YiJyc_zaFWIww5lDov0ph07CT6HqBvTNAPiY1gLklPnX3BSjE8ag/exec" target="_blank" rel="noopener nofollow">動土大典　分組查詢</a>　完整個人小卡請用上面的「查詢我的安排」。</p>
+        <p class="gquery"><a href="https://script.google.com/macros/s/AKfycbyxgmpID1zRAxC5YiJyc_zaFWIww5lDov0ph07CT6HqBvTNAPiY1gLklPnX3BSjE8ag/exec" target="_blank" rel="noopener nofollow">動土大典　分組查詢</a>　名單姓名以中間字遮蔽顯示。</p>
       </div>
 
       <div class="gtext">
@@ -1427,13 +1422,11 @@ sweep();
 })();
 </script>
 <script>
-/* 查詢我的報名（寺方 2026-11-01）：只輸入完整電話；已發出的個人小卡連結（#q=代碼）仍然打得開（12-01 起不再印、網站不再提）。
-   ★ 12-01（寺方本人）：查到後先「請點您自己的名字」（ck2.js）；讀取時顯示「讀取中… N 秒」每秒跳、按鈕變灰；>10 秒「網路較慢」；>30 秒出「重試」（同一個操作編號，舊的那次先停掉，不會兩次一起跑）。
-   ★ 12-01 防亂試電話：同一支手機 1 分鐘內查了 10 支不同的電話，第 11 支就擋（同一支重查不算）；只在這支手機記「電話的短雜湊＋時間」，不記電話、不送出。
+/* 查詢我的報名（寺方 2026-11-01）：只輸入完整電話，或掃個人資訊小卡的 QR（#q=代碼）直接開。
    資料是 /ground-data/ 的加密檔：電話或代碼在這支手機上算出檔名與金鑰、自己解開；不經 Apps Script、不送出電話。
    報到（12/25 入住、12/26 上車當天）直接送 Google 表單，後台每分鐘整批寫入；畫面先顯示已收到（樂觀）。 */
 (function(){
-var CXEND=Date.parse('2026-12-11T00:00:00+08:00');   /* 自助取消截止＝12/10（四）23:59（寺方本人 12-03 20:5x，取代 12-01 的 12/5）；12/11 00:00:00 起關，後台同一刻起拒收 */
+var CXEND=Date.parse('2026-12-05T23:59:59+08:00');   /* 自助取消報名截止（寺方 11-11；後台同一個時間也會關） */
 var B='/ground-data/',CFG={ITER:150000,SALT:'baoyan-dongtu-2026-checkin-v2',form:'',entry:'',from:'',to:''},te=new TextEncoder(),RECS=[];
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -1447,30 +1440,12 @@ async function codeKey(c){var a=new Uint8Array(await crypto.subtle.digest('SHA-2
  return {p:'c/'+hex(a.slice(0,16)),kek:b}}
 async function open_(k,blob){var raw=b64u(blob),kk=await crypto.subtle.importKey('raw',k,'AES-GCM',false,['decrypt']);
  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},kk,raw.slice(12))))}
-var QT=Object.assign({slow:10,retry:30,rl:10,rlWin:60000},window.GMQT||{}),JOB=null,OPN=0;
-window.GMQ={op:'',starts:0};
-/* 一次查詢＝一個操作（op）：秒數每秒跳；重試＝同一個 op，先停掉正在等的那次再重抓（不會兩次一起跑、畫面只畫一次） */
-function waitTick(j){if(JOB!==j)return;var n=Math.floor((Date.now()-j.t0)/1000),h='<span class="gmsec" data-op="'+j.op+'">讀取中… '+n+' 秒</span>';
- if(n>=QT.slow)h+='<span class="gmslow">網路較慢，請稍候，不要重按。</span>';if(j.note)h+='<span style="display:block">（'+esc(j.note)+'）</span>';
- if(n>=QT.retry)h+='<button type="button" class="gbtn gmretry" id="gmretry">重試</button>';
- msg(h);var b=$('gmretry');if(b)b.onclick=function(){b.disabled=true;j.kick=true;j.t0=Date.now();j.note='';try{j.ac&&j.ac.abort()}catch(e){}waitTick(j)}}
-function waitStart(){var j={op:'q'+(++OPN)+'.'+Date.now().toString(36),t0:Date.now(),note:''};JOB=j;window.GMQ.op=j.op;window.GMQ.starts++;$('gmgo').disabled=true;j.iv=setInterval(function(){waitTick(j)},1000);waitTick(j);return j}
-function waitEnd(j){clearInterval(j.iv);if(JOB===j){JOB=null;$('gmgo').disabled=false}}
-async function getFile(path,j){var last='';
- for(var k=0;k<4;k++){if(j&&JOB!==j)throw new Error('已取消');try{var ac=new AbortController(),to=setTimeout(function(){ac.abort()},8000);if(j)j.ac=ac;
+async function getFile(path){var last='';
+ for(var k=0;k<4;k++){try{var ac=new AbortController(),to=setTimeout(function(){ac.abort()},8000);
    var r=await fetch(B+path+'?t='+Date.now(),{cache:'no-store',signal:ac.signal});clearTimeout(to);
-   if(r.status===404)return null;if(r.ok)return await r.json();last='伺服器回 '+r.status}catch(e){clearTimeout(to);last=(e.name==='AbortError')?'等太久':'網路不通'}
-  if(j&&j.kick){j.kick=false;k=-1;continue}   /* 按了「重試」：同一個操作重新抓（次數重算） */
-  if(j)j.note='連線不順（'+last+'），第 '+(k+1)+' 次自動重試中';
-  await new Promise(function(r){setTimeout(r,800*(k+1))})}
+   if(r.status===404)return null;if(r.ok)return await r.json();last='伺服器回 '+r.status}catch(e){last=(e.name==='AbortError')?'等太久':'網路不通'}
+  msg('連線不順（'+last+'），第 '+(k+1)+' 次重試中…');await new Promise(function(r){setTimeout(r,800*(k+1))})}
  throw new Error(last||'連不上')}
-/* 防亂試電話：只存「電話的短雜湊（24 位元，推不回電話）＋時間」在這支手機 */
-function rlHash(s){var h=0x811c9dc5;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return ('00000'+(h&0xffffff).toString(16)).slice(-6)}
-var RLMEM=[];
-function rlOk(norm){var now=Date.now(),L;try{L=JSON.parse(localStorage.getItem('gm_rl')||'[]')}catch(e){L=RLMEM}
- if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&now-x.t<QT.rlWin&&now>=x.t});var h=rlHash('gm-rl|'+norm),seen={};
- L.forEach(function(x){seen[x.h]=1});if(!seen[h]&&Object.keys(seen).length>=QT.rl)return false;
- L.push({h:h,t:now});RLMEM=L;try{localStorage.setItem('gm_rl',JSON.stringify(L))}catch(e){}return true}
 var vReady=getFile('v.json').then(function(v){if(v){CFG.form=v.form||'';CFG.entry=v.entry||'';CFG.from=v.from||'';CFG.to=v.to||''}}).catch(function(){});
 function ckOpen(){var t=Date.now(),a=Date.parse(CFG.from),b=Date.parse(CFG.to);return !!(CFG.form&&CFG.entry&&a&&b&&t>=a&&t<b)}
 function stage(){var d=new Date(Date.now()+8*3600e3);return (d.getUTCMonth()===11&&d.getUTCDate()>=26)?'上車':'入住'}
@@ -1522,27 +1497,23 @@ async function fbLive(){var g=++FBGEN,ks=await Promise.all(RECS.map(function(r){
 async function show(list,t0){RECS=list;msg('');await vReady;for(var ck2w=0;ck2w<60&&!(window.GMCK2&&GMCK2.take)&&document.readyState!=='complete';ck2w++)await new Promise(function(r){setTimeout(r,50)});if(window.GMCK2&&GMCK2.take){var ck2ok=false;try{ck2ok=await GMCK2.take(list)}catch(e){}if(ck2ok){FBGEN++;return}}render();fbLive();
  var g=$('gmine');if(g&&g.scrollIntoView)g.scrollIntoView({behavior:'smooth',block:'start'})}
 $('gmq').onsubmit=async function(e){e.preventDefault();
- if(JOB)return false;   /* 正在查：不重複送 */
  if(typeof phoneQueryKeys_!=='function'){msg('查詢元件載入中，請再按一次');return false}
  var keys=phoneQueryKeys_($('gmp').value);
- if(!keys.length){msg('請輸入完整的電話號碼（手機 10 碼，或市話含區碼；新加坡可打 +65 開頭）','bad');return false}
- if(!rlOk(phoneNorm_($('gmp').value))){msg('查詢太多次，請 1 分鐘後再試。','bad');return false}
- var j=waitStart();
- try{var got=null,d=null;for(var i=0;i<keys.length&&!got;i++){d=await derive(keys[i]);var f=await getFile(d.p+'.json',j);if(f)got=await open_(d.kek,f.c)}
-  if(JOB!==j)return false;
-  waitEnd(j);
+ if(!keys.length){msg('請輸入完整的電話號碼（手機 10 碼，或市話含區碼）','bad');return false}
+ $('gmgo').disabled=true;msg('查詢中…');
+ try{var got=null;for(var i=0;i<keys.length&&!got;i++){var d=await derive(keys[i]),f=await getFile(d.p+'.json');if(f)got=await open_(d.kek,f.c)}
   if(!got){msg('查不到這支電話的報名資料。請確認是報名時填的電話（本人或同行家人皆可），或洽所屬分院。','bad');return false}
-  $('gmp').value='';if(window.GMCK2)GMCK2.src={s:'p',p:d.p,kek:d.kek};await show(got)}catch(err){if(JOB===j||!JOB){waitEnd(j);msg('目前查不到（'+esc(err.message)+'），請稍後再按一次。','bad')}}
- finally{waitEnd(j)}return false};
-(async function(){var m=/[#&]q=([A-Za-z0-9_-]{20,30})/.exec(location.hash);if(!m)return;   /* 已發出的個人小卡連結：照樣打得開 */
+  $('gmp').value='';if(window.GMCK2)GMCK2.src={s:'p',p:d.p,kek:d.kek};await show(got)}catch(err){msg('目前查不到（'+esc(err.message)+'），請稍後再按一次。','bad')}
+ finally{$('gmgo').disabled=false}return false};
+(async function(){var m=/[#&]q=([A-Za-z0-9_-]{20,30})/.exec(location.hash);if(!m)return;
  try{history.replaceState(null,'',location.pathname+location.search+'#ground')}catch(e){}   /* 代碼不留在網址列，免得截圖或轉傳帶出去 */
- var j=waitStart();var g=$('gmine');if(g&&g.scrollIntoView)g.scrollIntoView({block:'start'});
- try{var k=await codeKey(m[1]),f=await getFile(k.p+'.json',j);if(JOB!==j)return;waitEnd(j);if(!f){msg('這個連結對不到報名資料，請改輸入電話查詢。','bad');return}
-  if(window.GMCK2)GMCK2.src={s:'q',p:k.p,kek:k.kek};await show(await open_(k.kek,f.c))}catch(e){waitEnd(j);msg('讀不到資料（'+esc(e.message)+'），請稍後再試，或改輸入電話查詢。','bad')}})();
+ msg('讀取中…');var g=$('gmine');if(g&&g.scrollIntoView)g.scrollIntoView({block:'start'});
+ try{var k=await codeKey(m[1]),f=await getFile(k.p+'.json');if(!f){msg('這張小卡的 QR 對不到報名資料，請改輸入電話查詢。','bad');return}
+  if(window.GMCK2)GMCK2.src={s:'q',p:k.p,kek:k.kek};await show(await open_(k.kek,f.c))}catch(e){msg('讀不到資料（'+esc(e.message)+'），請稍後再試，或改輸入電話查詢。','bad')}})();
 })();
 </script>
-<script>(function(){var c=document.getElementById('gcancel');if(!c)return;var E=Date.parse('2026-12-11T00:00:00+08:00');function off(){c.innerHTML='<div class="lbl">取消報名</div><span class="gbtn gcancelb" role="button" aria-disabled="true" style="opacity:.45;cursor:not-allowed">線上取消已截止</span><p style="margin:6px 0 0">線上取消已於 12/10（四）23:59 截止，如需取消請聯絡所屬分院（電話在下方）。</p>'}if(Date.now()>=E){off();return}var L=E-Date.now();if(L<2e9)setTimeout(off,L+300);})();</script>
-<script>/* 12-02：ck2.js 帶版本號（每 5 分鐘換一次），避免手機留著舊版查詢畫面 */(function(){var s=document.createElement("script");s.src="/ground-data/ck2.js?v="+Math.floor(Date.now()/300000);s.async=false;document.head.appendChild(s);})();</script>
+<script>(function(){var c=document.getElementById('gcancel');if(!c)return;if(Date.now()>Date.parse('2026-12-05T23:59:59+08:00'))c.innerHTML='<div class="lbl">取消報名</div><p>線上取消已在 12/5（六）晚上 11:59 截止，要取消或更改請聯絡您的分院窗口（電話在下方）。</p>';})();</script>
+<script src="/ground-data/ck2.js" defer></script>
 <script src="/ground-data/phone_norm.js" defer></script>
 <script>
 (function(){
