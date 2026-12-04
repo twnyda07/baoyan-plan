@@ -18,30 +18,32 @@ h1{font-size:20px;margin:0 0 8px}
 <body><div class="w" id="fxw"><div class="c"><h1>動土大典　資料更正申請</h1><p class="s" id="fxm">頁面載入中，請稍候…</p></div></div>
 <script>
 /* 建寺網站入口（寺方本人 12-04）：不經 Google 登入，有沒有登入、登入幾個 Google 帳號都打得開。
-   頁面內容與送出都由後台（同一套截止 12/5 23:59、次數限制）處理；這一頁只負責轉送。 */
-var FX_EXEC = "https://script.google.com/macros/s/AKfycbyxgmpID1zRAxC5YiJyc_zaFWIww5lDov0ph07CT6HqBvTNAPiY1gLklPnX3BSjE8ag/exec";
+   頁面內容與送出都由後台（原本那幾支：截止、次數限制、簽章都在後台）處理；這一頁只負責轉送。 */
+var FX_EXEC = "https://script.google.com/macros/s/AKfycbyxgmpID1zRAxC5YiJyc_zaFWIww5lDov0ph07CT6HqBvTNAPiY1gLklPnX3BSjE8ag/exec", FX_API = "fxapi", FX_FNS = ["publicFixAuth","publicFixSubmit"], FX_SITE = "https://building.baoyan.org.tw/";
+/* 取消頁的個人連結：cancel.html?k=R12&s=…（格式不對後台當沒帶） */
+var FX_PA = (function(){ var u = new URLSearchParams(location.search), k = u.get("k") || "", s = u.get("s") || ""; return (FX_API === "scapi" && k && s) ? [{k:k, s:s}] : []; })();
 function fxPost(fn, a, ms){
   var c = (typeof AbortController === 'function') ? new AbortController() : null, t = setTimeout(function(){ if (c) c.abort(); }, ms || 60000);
-  var body = new URLSearchParams({p:'fxapi', fn:fn, a:JSON.stringify(a || [])});
+  var body = new URLSearchParams({p:FX_API, fn:fn, a:JSON.stringify(a || [])});
   return fetch(FX_EXEC, {method:'POST', body:body, credentials:'omit', cache:'no-store', redirect:'follow', signal:c ? c.signal : undefined})
     .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function(j){ clearTimeout(t); return j; }, function(e){ clearTimeout(t); throw e; });
 }
 /* google.script.run 的替身（只有更正頁用到的兩支） */
-var FX_SHIM = "(" + function(EX){
+var FX_SHIM = "(" + function(EX, API, FNS){
   function call(n, a, s, f){
     var c = (typeof AbortController === 'function') ? new AbortController() : null, t = setTimeout(function(){ if (c) c.abort(); }, 60000);
-    fetch(EX, {method:'POST', body:new URLSearchParams({p:'fxapi', fn:n, a:JSON.stringify(a)}), credentials:'omit', cache:'no-store', redirect:'follow', signal:c ? c.signal : undefined})
+    fetch(EX, {method:'POST', body:new URLSearchParams({p:API, fn:n, a:JSON.stringify(a)}), credentials:'omit', cache:'no-store', redirect:'follow', signal:c ? c.signal : undefined})
       .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function(j){ clearTimeout(t); if (s) s(j); }, function(e){ clearTimeout(t); if (f) f(e); });
   }
   function R(s, f){
-    return {withSuccessHandler:function(x){ return R(x, f); }, withFailureHandler:function(x){ return R(s, x); },
-      publicFixAuth:function(){ call('publicFixAuth', [].slice.call(arguments), s, f); },
-      publicFixSubmit:function(){ call('publicFixSubmit', [].slice.call(arguments), s, f); }};
+    var o = {withSuccessHandler:function(x){ return R(x, f); }, withFailureHandler:function(x){ return R(s, x); }};
+    FNS.forEach(function(n){ o[n] = function(){ call(n, [].slice.call(arguments), s, f); }; });
+    return o;
   }
   window.google = {script:{run:R(null, null)}};
-}.toString() + ")(" + JSON.stringify(FX_EXEC) + ");";
+}.toString() + ")(" + JSON.stringify(FX_EXEC) + "," + JSON.stringify(FX_API) + "," + JSON.stringify(FX_FNS) + ");";
 function fxEsc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function fxFail(msg){
   document.getElementById('fxw').innerHTML = '<div class="c"><h1>動土大典　資料更正申請</h1><p class="e">' + fxEsc(msg) + '</p>' +
@@ -49,12 +51,15 @@ function fxFail(msg){
     '<p class="s" style="margin-top:14px">一直打不開，請聯絡所屬分院窗口（電話在報名簡章與個人小卡上）。</p></div>';
 }
 (function load(n){
-  fxPost('page', [], 30000).then(function(r){
+  fxPost('page', FX_PA, 30000).then(function(r){
     if (!r || !r.ok || typeof r.html !== 'string' || r.html.indexOf('<head>') < 0){
-      if (r && r.closed) return fxFail(r.msg || '線上資料更正暫時關閉，請聯絡您的分院窗口。');
+      if (r && r.closed) return fxFail(r.msg || '暫時關閉，請聯絡您的分院窗口。');
       throw new Error('bad');
     }
-    var h = r.html.replace('<head>', '<head><script>' + FX_SHIM.replace(/<\//g, '<\\/') + '<\/script>');
+    /* 頁面裡指到後台的另一頁（更正頁的「前往取消報名」、取消頁的個人連結）→ 換成網站入口，一樣不經 Google 登入 */
+    var hh = r.html.split(FX_EXEC + '?p=cancel&').join(FX_SITE + 'cancel.html?').split(FX_EXEC + '?p=cancel').join(FX_SITE + 'cancel.html')
+                   .split(FX_EXEC + '?p=fix').join(FX_SITE + 'fix.html');
+    var h = hh.replace('<head>', '<head><script>' + FX_SHIM.replace(/<\//g, '<\\/') + '<\/script>');
     document.open(); document.write(h); document.close();
   }).catch(function(){
     if (n < 2){ document.getElementById('fxm').textContent = '網路不穩，第 ' + (n + 2) + ' 次重試…'; setTimeout(function(){ load(n + 1); }, 1500 * (n + 1)); return; }
