@@ -79,6 +79,16 @@ input:focus{outline:3px solid var(--accent);outline-offset:1px}
 .tel{flex:0 0 auto;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;border-radius:10px;border:1.5px solid var(--ok);color:var(--ok);text-decoration:none;font-size:16px;font-weight:700;white-space:nowrap}
 .tel.nop{border-color:var(--line);color:var(--sub);font-weight:400}
 .foot{margin-top:30px;font-size:14px;color:var(--sub);border-top:1px solid var(--line);padding-top:12px}
+/* 12-05 寺方本人「小組長的入口點進去，也要可以讓小組長做小組長的報到」 */
+.ckbox{margin-top:14px;padding:14px;border-radius:14px;background:var(--accent-bg);border:1.5px solid var(--accent)}
+.ckbox .btn{margin-top:0;min-height:60px;font-size:21px}
+.ckbox p{margin-top:8px;font-size:15px;color:var(--sub)}
+.ckbox .err{margin-top:10px}
+.bar .ckb{border-color:var(--accent);color:var(--accent);font-weight:700}
+.pg .rt{font-size:22px;font-weight:700;line-height:1.45}
+.pg .ride{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:8px;background:var(--chip);font-size:17px;font-weight:700}
+.pg .gl{margin-top:14px;padding-top:10px;border-top:2px solid var(--line);font-size:17px;font-weight:700;color:var(--accent)}
+.pg .gl .gn{margin-left:8px;color:var(--sub);font-weight:400;font-size:15px}
 @media (min-width:768px){ body{font-size:18px} .pg{padding:18px} }
 @media print{.bar,.crumb,#form,.btn2{display:none!important}}
 </style>
@@ -161,37 +171,74 @@ function rowHtml(r){
   if(r.ann)sub.push(r.ann);
   return '<div class="p'+(r.me?' me':'')+'"><div class="nm"><b>'+esc(r.n)+'</b>'+(sub.length?'<span>'+esc(sub.join('・'))+'</span>':'')+'</div>'+tel+'</div>';
 }
-function pageHtml(p){
-  var n=p.rows.length,h='<div class="pg">';
-  h+='<div class="k">'+esc(p.kind)+'</div>';
-  h+='<div class="g">'+esc(p.secs&&p.secs.length?p.secs.join('、'):p.gid)+(p.jr?'<span class="tag">兼任</span>':'')+'</div>';
-  if(p.lines&&p.lines.length)h+='<ul class="ln">'+p.lines.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
-  h+='<div class="cnt">這一段點名 <b>'+n+'</b> 位</div>';
-  if(p.note)h+='<div class="small">'+esc(p.note)+'</div>';
-  if(p.rgnote&&p.rgnote.length)h+='<div class="small">不在這一組點名：'+esc(p.rgnote.join('；'))+'</div>';
-  // 同一筆報名的人放在一起（照點名表順序）
-  var groups=[],last=null;
-  p.rows.forEach(function(r){if(!last||last.u!==r.u){last={u:r.u,rows:[]};groups.push(last)}last.rows.push(r)});
+/* ★ 12-05 寺方本人「李家慶…這二段是哪裡到哪裡的行程，看了很疑惑」：
+   卡片第一行改成「從哪裡 → 到哪裡」（大字），第二行「搭什麼車」，同一台車的幾個組合成一張卡（一個總人數），
+   組名放到卡片裡面當小標（說清楚是火車組／小組／原本的組）。資料不變，只改呈現。 */
+function isTrain(p){return /^火車組/.test(p.kind)}
+function routeOf(p){
+  var L=p.lines||[],x=L.filter(function(s){return s.indexOf('→')>=0})[0]||'';
+  x=x.replace(/\d{1,2}:\d{2}/g,'').replace(/\s*(開|到)(?=\s|→|、|$)/g,'').replace(/早上|出站後|集合上車|（行程二，當天回家）/g,'').replace(/\s+/g,' ').replace(/\s*→\s*/g,' → ').trim();
+  if(!isTrain(p))x=x.replace(/^台東站(?= →)/,'台東火車站').replace(/^會場(?= →)/,'動土會場');
+  return x;
+}
+function rideOf(p){
+  if(isTrain(p)){var m=/^火車組・(.+?)（(\d+) 次）(.*)$/.exec(p.kind);return m?'搭火車：'+m[1]+' '+m[2]+' 次'+(m[3]||''):p.kind}
+  var v=p.kind.replace(/^\d+\/\d+\s*/,'').replace(/^(接駁|下午|早上|晚餐後)\s*/,'').replace(/^遊覽車\s*/,'').split('・')[0];
+  return (p.slot==='b25'?'搭接駁遊覽車：':'搭遊覽車：')+v;
+}
+function infoOf(ps){   // 卡片裡的時間／集合點：去掉已經寫在標題的那一行，幾組合併時不重複
+  var seen={},out=[];
+  ps.forEach(function(p){(p.lines||[]).forEach(function(s){if(s.indexOf('→')>=0&&!isTrain(p)&&p.slot!=='t27')return;if(!seen[s]){seen[s]=1;out.push(s)}})});
+  return out;
+}
+function grpLabel(p){
+  if(isTrain(p)||p.slot==='b25')return '火車組 '+p.gid;
+  if(p.secs&&p.secs.length)return '組員原本的小組：'+p.secs.map(function(s){return s.replace(/^原組\s*/,'')}).join('、');
+  if(p.slot==='b26am')return '小組 '+p.gid;
+  return '這台車的組員';
+}
+function rowsHtml(rows){
+  var groups=[],last=null,h='';
+  rows.forEach(function(r){if(!last||last.u!==r.u){last={u:r.u,rows:[]};groups.push(last)}last.rows.push(r)});
   groups.forEach(function(g){h+='<div class="fam">'+(g.rows.length>1?'<div class="fh">同一筆報名（'+g.rows.length+' 位）</div>':'')+g.rows.map(rowHtml).join('')+'</div>'});
+  return h;
+}
+function cardHtml(ps){   // ps＝同一段、同一台車（kind 相同）的幾頁
+  var p0=ps[0],n=0;ps.forEach(function(p){n+=p.rows.length});
+  var h='<div class="pg"><div class="rt">'+esc(routeOf(p0)||p0.seg)+'</div><div class="ride">'+esc(rideOf(p0))+'</div>';
+  var info=infoOf(ps);if(info.length)h+='<ul class="ln">'+info.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
+  h+='<div class="cnt">這一段您要點名 <b>'+n+'</b> 位'+(ps.length>1?'（'+ps.length+' 個組）':'')+'</div>';
+  ps.forEach(function(p){
+    h+='<div class="gl">'+esc(grpLabel(p))+'<span class="gn">'+p.rows.length+' 位</span>'+(p.jr?'<span class="tag">兼任</span>':'')+'</div>';
+    if(p.note)h+='<div class="small">'+esc(p.note)+'</div>';
+    if(p.rgnote&&p.rgnote.length)h+='<div class="small">不在這一組點名：'+esc(p.rgnote.join('；'))+'</div>';
+    h+=rowsHtml(p.rows);
+  });
   return h+'</div>';
 }
+function cardsHtml(ps){var by=[],ix={};ps.forEach(function(p){var k=p.kind;if(!(k in ix)){ix[k]=by.length;by.push([])}by[ix[k]].push(p)});return by.map(cardHtml).join('')}
 function render(D){
   var by={};D.pages.forEach(function(p){(by[p.slot]=by[p.slot]||[]).push(p)});
-  var h='<div class="bar" id="bar"><div class="row"><div class="who">'+esc(D.ln)+' 小組長</div>'+
-    '<button class="btn2" type="button" id="tg" aria-expanded="true">收合</button><button class="btn2" type="button" id="out">登出</button></div><div class="jump">';
+  var h='<div class="bar" id="bar"><div class="row"><div class="who">'+esc(D.ln)+'</div>'+
+    '<button class="btn2 ckb" type="button" id="ck2">回報出席</button><button class="btn2" type="button" id="tg" aria-expanded="true">收合</button><button class="btn2" type="button" id="out">登出</button></div><div class="jump">';
   SLOTS.forEach(function(s){var ps=by[s[0]];h+='<a href="#s-'+s[0]+'"'+(ps?'':' class="off"')+'>'+esc(lab(s,ps).replace(/（.）/,''))+'</a>'});
-  h+='</div></div><h1 style="margin-top:14px">您各段帶的組</h1><p class="meta">資料時間 '+esc(D.at)+'（跟點名表同一份）。依時間由早到晚；點電話可直接撥打。</p>';
+  h+='</div></div><h1 style="margin-top:14px">您各段帶的組</h1>'+
+    '<div class="ckbox" id="ckbox"><button class="btn" type="button" id="ck1">回報我這組的出席 →</button>'+
+    '<p>按了直接進小組長回報頁，不用再輸入一次：選這一段、勾出席的組員、按最下面的大按鈕送出。12/25 上午 11:00 正式啟用；之前按的是試用，會全部清空。</p>'+
+    '<div class="err" id="ckerr" role="alert" hidden></div></div>'+
+    '<p class="meta">資料時間 '+esc(D.at)+'（跟點名表同一份）。依時間由早到晚；點電話可直接撥打。</p>';
   SLOTS.forEach(function(s){
     var ps=by[s[0]];
     h+='<section class="seg" id="s-'+s[0]+'"><h2>'+esc(lab(s,ps))+'</h2>';
-    h+=ps?ps.map(pageHtml).join(''):'<div class="none">這一段您不用帶組。</div>';
+    h+=ps?cardsHtml(ps):'<div class="none">這一段您不用帶組。</div>';
     h+='</section>';
   });
   var other=D.pages.filter(function(p){return SLOTS.every(function(s){return s[0]!==p.slot})});
-  if(other.length)h+='<section class="seg"><h2>其他</h2>'+other.map(pageHtml).join('')+'</section>';
+  if(other.length)h+='<section class="seg"><h2>其他</h2>'+cardsHtml(other)+'</section>';
   h+='<p class="foot">組員電話只供事先聯絡與集合點名，請勿轉傳、勿截圖分享。名單有誤請洽分院窗口。<br><a href="s.html">回工作人員入口</a></p>';
   var R=$('res');R.innerHTML=h;R.hidden=false;$('form').hidden=true;window.scrollTo(0,0);
   $('out').onclick=logout;
+  $('ck1').onclick=goCheckin;$('ck2').onclick=function(){$('ckbox').scrollIntoView({block:'center'});goCheckin()};
   $('tg').onclick=function(){var b=$('bar'),m=b.classList.toggle('min');this.textContent=m?'展開':'收合';this.setAttribute('aria-expanded',String(!m))};
 }
 function lab(s,ps){
@@ -199,7 +246,23 @@ function lab(s,ps){
   if(s[0]==='b26am'&&ps&&ps[0]&&/自行前往/.test(ps[0].seg))return '12/26（六）早上 自行前往會場';
   return s[1];
 }
-function logout(){try{localStorage.removeItem(LS)}catch(e){}$('res').hidden=true;$('res').innerHTML='';$('form').hidden=false;$('nm').value='';$('ph').value='';$('err').hidden=true;$('nm').focus()}
+/* 報到：用剛剛輸入的姓名＋電話，走後台同一個小組長登入（POST p=ldrnp，放本文不放網址）→ 換到 ?p=ldr&s=登入代碼。
+   CUR 只放在這一頁的記憶體＋這個分頁的 sessionStorage（關掉分頁就沒了；按「上一頁」回來不用重打）。 */
+var EXEC='https://script.google.com/macros/s/AKfycbyxgmpID1zRAxC5YiJyc_zaFWIww5lDov0ph07CT6HqBvTNAPiY1gLklPnX3BSjE8ag/exec',SS='ldCur1',CUR=null,ckBusy=false;
+function devId(){try{var d=sessionStorage.getItem('ldDev');if(!d){d='ld'+Math.random().toString(36).slice(2,12);sessionStorage.setItem('ldDev',d)}return d}catch(e){return ''}}
+function ckErr(t){var e=$('ckerr');if(!e)return;e.textContent=t;e.hidden=!t}
+async function goCheckin(){
+  if(ckBusy||!CUR)return;ckBusy=true;ckErr('');
+  var b=$('ck1'),b2=$('ck2'),t0=b.textContent;b.disabled=true;b2.disabled=true;b.textContent='開啟回報頁中，請稍候…';
+  try{
+    var r=await fetch(EXEC,{method:'POST',body:new URLSearchParams({p:'ldrnp',nm:CUR.n,ph:CUR.p,dev:devId()})});
+    var j=await r.json();
+    if(j&&j.ok&&j.url&&/^https:\/\/script\.google\.com\//.test(j.url)){b.textContent='正在進入回報頁…';location.href=j.url;return}
+    ckErr((j&&j.msg)||'回報頁暫時打不開，請再按一次；還是不行請洽分院窗口。');
+  }catch(e){ckErr('網路好像不通，請確認有網路後再按一次。')}
+  ckBusy=false;b.disabled=false;b2.disabled=false;b.textContent=t0;
+}
+function logout(){CUR=null;try{localStorage.removeItem(LS);sessionStorage.removeItem(SS)}catch(e){}$('res').hidden=true;$('res').innerHTML='';$('form').hidden=false;$('nm').value='';$('ph').value='';$('err').hidden=true;$('nm').focus()}
 function showErr(t){var e=$('err');e.textContent=t;e.hidden=false}
 var busy=false;
 $('f').addEventListener('submit',async function(ev){
@@ -213,6 +276,7 @@ $('f').addEventListener('submit',async function(ev){
     var r=await lookup(nm,ph);
     if(r.data){
       try{if($('rem').checked)localStorage.setItem(LS,JSON.stringify({n:nm,p:ph}));else localStorage.removeItem(LS)}catch(e){}
+      CUR={n:nm,p:ph};try{sessionStorage.setItem(SS,JSON.stringify(CUR))}catch(e){}
       render(r.data);
     }else if(r.net)showErr('網路好像不通，請確認有網路後再按一次。');
     else showErr('查不到您是小組長。請確認姓名、電話跟報名表上的相同（例如換過手機號碼），或洽您的分院窗口。');
@@ -220,7 +284,7 @@ $('f').addEventListener('submit',async function(ev){
   finally{busy=false;b.disabled=false;b.textContent='查詢我帶的組'}
 });
 // 記住的話自動帶入並查詢
-try{var s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.n&&s.p){$('nm').value=s.n;$('ph').value=s.p;$('f').requestSubmit?$('f').requestSubmit():$('go').click()}}catch(e){}
+try{var s=JSON.parse(sessionStorage.getItem(SS)||'null')||JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.n&&s.p){$('nm').value=s.n;$('ph').value=s.p;$('f').requestSubmit?$('f').requestSubmit():$('go').click()}}catch(e){}
 })();
 </script>
 </body>
