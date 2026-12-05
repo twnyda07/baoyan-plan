@@ -82,6 +82,12 @@ nav a{color:var(--by-ivory);text-decoration:none;font-size:.92rem;white-space:no
   padding:6px 9px;border-radius:999px;opacity:.82;transition:.25s}
 nav a:hover{background:rgba(212,175,106,.16);opacity:1;color:var(--by-gold-bright)}
 nav a.key{border:1px solid rgba(212,175,106,.5);opacity:1}
+.hero-cta{display:inline-flex;align-items:center;justify-content:center;min-height:52px;margin:22px auto 0;padding:12px 22px;max-width:92%;
+ border:1.5px solid rgba(212,175,106,.85);border-radius:999px;background:rgba(212,175,106,.16);color:#f3e3bf;font-size:17px;line-height:1.5;
+ letter-spacing:.04em;text-decoration:none;text-align:center}
+.hero-cta:hover,.hero-cta:focus-visible{background:rgba(212,175,106,.3)}
+.hero-cta{flex-direction:column}.hero-cta .l1{font-size:14px;opacity:.85}.hero-cta .l2{font-size:17px;white-space:nowrap}
+#gmine{scroll-margin-top:72px}
 
 /* ===== HERO ===== */
 .hero{position:relative;min-height:88vh;display:flex;flex-direction:column;justify-content:center;
@@ -648,6 +654,7 @@ nav.hasmore::after{display:block}
 <nav>
   <div class="wrap">
     <span class="brand">寶嚴山寶嚴禪寺</span>
+    <a href="#gmine" class="key gmjump">查我的安排・報到</a>
     <a href="#ground" class="key">動土大典報名</a>
     <a href="https://docs.google.com/forms/d/e/1FAIpQLSe1MSVDAoc2MsQ0mozloJUHv3y9zPe6jQSclZApBUMwGnfpxw/viewform" target="_blank" rel="noopener">報名志工</a>
     <a href="#support">護持</a>
@@ -683,6 +690,8 @@ nav.hasmore::after{display:block}
       <span>地下 1 層・地上 5 層</span>
       <span>動土大典 2026.12.26</span>
     </div>
+    <!-- 12-05 寺方「在手機輸入報名電話，我沒看到輸入電話的欄位」：查詢欄在第 3 個畫面以下 → 首頁第一屏加大按鈕直達（只加入口，原連結與流程不變） -->
+    <a class="hero-cta gmjump" href="#gmine"><span class="l1">已經報名了？</span><span class="l2">輸入電話・查我的安排與報到 →</span></a>
   </div>
   <div class="scroll-hint">向下捲動</div>
 </header>
@@ -1535,5 +1544,9 @@ if(a){a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.style.o
 if(n)n.hidden=false;if(d)d.innerHTML='第一階段報名已於 <b>11 月 20 日（五）晚上 11:59</b> 截止；第二階段將於 12/1 公告後開放，請洽各分院。';return true;}
 if(!chk()){var t=setInterval(function(){if(chk())clearInterval(t);},30000);}})();
 </script>
+<script>/* 12-05 直達按鈕：到查詢區後讓電話欄取得焦點 */
+(function(){function go(){var p=document.getElementById('gmp');if(p)setTimeout(function(){try{p.focus({preventScroll:true})}catch(e){p.focus()}},450)}
+Array.prototype.forEach.call(document.querySelectorAll('a.gmjump'),function(a){a.addEventListener('click',go)});
+if(location.hash==='#gmine')go()})();</script>
 </body>
 </html>
