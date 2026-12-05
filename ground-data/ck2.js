@@ -228,8 +228,11 @@ K.md = function(ms){ var d = new Date(ms + 8 * 3600e3); return (d.getUTCMonth() 
 K.brpMine = function(bitems, k, c){ var o = {}; (bitems || []).slice().sort(function(a, b){ return (a.at0 || 0) - (b.at0 || 0); }).forEach(function(it){
   if (it.k !== k || it.st !== c) return; it.ids.forEach(function(i){ o[i] = { m:it.mark, hm:it.hm, s:it.s, fail:!!it.fail }; }); }); return o; };
 /** 預設趟次：今天（台北）第一個還有人沒勾的；今天沒有就下一個日期的第一個；都過了就最後一個 */
+/** ★ 12-05 寺方本人 15:0x 各段截止：這一趟過了截止嗎（v.json brp 的 e＝截止毫秒；沒給＝不看） */
+K.brpEnded = function(S, ms){ return !!(S && S.e && ms >= S.e); };
 K.brpPick = function(list, ms, rec, bitems){
   if (!list.length) return '';
+  var live = list.filter(function(x){ return !K.brpEnded(x, ms); }); if (live.length) list = live;   // ★ 12-05 預設不選已截止的趟次
   var today = K.md(ms), dn = function(x){ var a = String(x.d || '').split('/'); return (+a[0] || 0) * 100 + (+a[1] || 0); }, t = dn({ d:today });
   var open = function(x){ var m = K.brpMine(bitems, rec.k, x.c); return (rec.ps || []).some(function(p){ return !(m[p.i] && m[p.i].m === 'u'); }); };
   var td = list.filter(function(x){ return x.d === today; });
@@ -436,7 +439,9 @@ function brpHTML(cd, ci){
   var c = cd.bs, S = bLabel(c), act = S.h ? '已入住' : '已上車', mine = K.brpMine(BI, r.k, c);
   if (!cd.bchk) cd.bchk = (r.ps || []).filter(function(p){ return !(mine[p.i] && mine[p.i].m === 'u'); }).map(function(p){ return p.i; });
   h += '<label class="ck2lb" for="ck2bs' + ci + '">趟次</label><select class="ck2sel" id="ck2bs' + ci + '" data-a="bst" data-c="' + ci + '">' +
-    list.map(function(x){ return '<option value="' + K.esc(x.c) + '"' + (x.c === c ? ' selected' : '') + '>' + K.esc(x.l) + '</option>'; }).join('') + '</select>';
+    list.map(function(x){ return '<option value="' + K.esc(x.c) + '"' + (x.c === c ? ' selected' : '') + '>' + K.esc(x.l) + (K.brpEnded(x, now) ? '（已截止）' : '') + '</option>'; }).join('') + '</select>';
+  /* ★ 12-05 寺方本人 15:0x「每段行程結束後就截止報到」：這一趟過了截止＝不畫勾選、不送任何東西（後端也擋） */
+  if (K.brpEnded(S, now)) return h + '<div class="ck2b n" data-st="bend"><b>報到時間已結束，請洽櫃台</b>「' + K.esc(S.l) + '」已截止，不能再勾。</div></div>';
   var nm = function(ids){ return ids.map(function(i){ var p = (r.ps || []).filter(function(x){ return x.i === i; })[0]; return p ? K.short(p) : '第 ' + (i + 1) + ' 位'; }).join('、'); };
   var on = (r.ps || []).filter(function(p){ return mine[p.i] && mine[p.i].m === 'u'; }), q = on.filter(function(p){ return mine[p.i].s === 'q' && mine[p.i].fail; });
   if (cd.bcf){
@@ -473,6 +478,7 @@ function bRefresh(ci){
 function bSend(ci){
   var cd = CARDS[ci]; if (!cd || cd.bbusy || !cd.bcf) return;
   var r = cd.rec, c = cd.bs, mark = cd.bcf, mine = K.brpMine(bItems(), r.k, c);
+  if (K.brpEnded(bLabel(c), C.now())){ cd.bcf = ''; render(); return; }   // ★ 12-05 確認頁停太久、過了截止：不送
   var ids = mark === 'x' ? (r.ps || []).filter(function(p){ return mine[p.i] && mine[p.i].m === 'u'; }).map(function(p){ return p.i; }) : cd.bchk.filter(function(i){ return !(mine[i] && mine[i].m === 'u'); });
   cd.bcf = '';
   if (!ids.length){ render(); return; }
