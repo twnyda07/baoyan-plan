@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 小組長入口（寺方本人 12-05）。跟 s.html 一樣：不被搜尋引擎收錄、不從公開頁連出、不進 sitemap。
+     資料＝ground-data/l/（點名表同一支 產生.py 算出、用「姓名＋電話」推出的金鑰加密；沒有對的姓名＋電話解不開）。 -->
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>小組長入口｜寶嚴禪寺動土大典</title>
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+:root{
+  --bg:#F6F2E9; --paper:#FFFDF8; --ink:#2A2620; --sub:#5E574C; --line:#DDD4C3; --accent:#8A5A1E; --accent-bg:#F3E7D3;
+  --blue:#1F3F73; --ok:#2E6B3E; --warn:#8C2F1F; --warn-bg:#FBEDE8; --chip:#EFE8DA;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1B1A17; --paper:#24221E; --ink:#ECE6DA; --sub:#B9B1A2; --line:#3B3730; --accent:#E0B877; --accent-bg:#3A3022;
+    --blue:#9DB8E8; --ok:#8FCB9C; --warn:#F2A391; --warn-bg:#3A2520; --chip:#2F2C26;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1B1A17; --paper:#24221E; --ink:#ECE6DA; --sub:#B9B1A2; --line:#3B3730; --accent:#E0B877; --accent-bg:#3A3022;
+  --blue:#9DB8E8; --ok:#8FCB9C; --warn:#F2A391; --warn-bg:#3A2520; --chip:#2F2C26;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:18px;line-height:1.7;padding:0 16px 80px}
+.wrap{max-width:720px;margin:0 auto}
+a{color:var(--blue)}
+.crumb{padding:14px 0 4px;font-size:15px;color:var(--sub)}
+.crumb a{color:var(--sub);display:inline-block;min-height:44px;line-height:44px}
+h1{font-size:26px;letter-spacing:.04em;margin:2px 0 6px;font-weight:700}
+.lead{color:var(--sub);font-size:16px}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 16px;margin-top:16px}
+label{display:block;font-weight:700;margin:12px 0 6px}
+label small{font-weight:400;color:var(--sub);font-size:15px}
+input[type=text],input[type=tel]{width:100%;font-size:20px;min-height:52px;padding:8px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus{outline:3px solid var(--accent);outline-offset:1px}
+.chk{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:10px;font-weight:400}
+.chk input{width:24px;height:24px;accent-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 22px;font-size:19px;font-weight:700;border-radius:12px;border:0;background:var(--accent);color:var(--paper);cursor:pointer;width:100%;margin-top:14px}
+.btn[disabled]{opacity:.55;cursor:wait}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;text-decoration:none}
+.err{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:17px}
+.note{margin-top:12px;font-size:15px;color:var(--sub)}
+/* 結果 */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -16px;padding:8px 16px}
+.bar .row{display:flex;align-items:center;gap:8px;max-width:720px;margin:0 auto}
+.bar .who{flex:1;font-weight:700;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jump{display:flex;gap:6px;overflow-x:auto;max-width:720px;margin:6px auto 0;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.jump a{flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border-radius:22px;background:var(--chip);color:var(--ink);text-decoration:none;font-size:15px;white-space:nowrap}
+.jump a.off{color:var(--sub);opacity:.7}
+.bar.min .jump{display:none}
+.meta{color:var(--sub);font-size:15px;margin-top:10px}
+.seg{margin-top:22px;scroll-margin-top:120px}
+.seg h2{font-size:21px;border-left:5px solid var(--accent);padding-left:10px;line-height:1.4}
+.none{margin-top:8px;padding:12px 14px;border-radius:10px;background:var(--chip);color:var(--sub)}
+.pg{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
+.pg .k{font-size:16px;color:var(--sub)}
+.pg .g{font-size:22px;font-weight:700;margin-top:2px}
+.tag{display:inline-block;font-size:14px;font-weight:700;padding:1px 9px;border-radius:12px;background:var(--accent-bg);color:var(--accent);vertical-align:middle;margin-left:6px}
+.pg ul.ln{list-style:none;margin-top:8px}
+.pg ul.ln li{padding-left:1em;text-indent:-1em}
+.pg ul.ln li::before{content:"・";color:var(--accent)}
+.cnt{margin-top:10px;font-weight:700;font-size:19px}
+.cnt b{color:var(--accent);font-size:24px}
+.small{font-size:15px;color:var(--sub);margin-top:6px}
+.fam{border:1px solid var(--line);border-radius:12px;margin-top:10px;overflow:hidden}
+.fam .fh{background:var(--chip);font-size:14px;color:var(--sub);padding:4px 12px}
+.p{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line)}
+.fam .p:first-of-type{border-top:0}
+.p .nm{flex:1;min-width:0}
+.p .nm b{font-size:19px}
+.p .nm span{display:block;font-size:14px;color:var(--sub)}
+.p.me{background:var(--accent-bg)}
+.tel{flex:0 0 auto;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;border-radius:10px;border:1.5px solid var(--ok);color:var(--ok);text-decoration:none;font-size:16px;font-weight:700;white-space:nowrap}
+.tel.nop{border-color:var(--line);color:var(--sub);font-weight:400}
+.foot{margin-top:30px;font-size:14px;color:var(--sub);border-top:1px solid var(--line);padding-top:12px}
+@media (min-width:768px){ body{font-size:18px} .pg{padding:18px} }
+@media print{.bar,.crumb,#form,.btn2{display:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="crumb" aria-label="目前位置"><a href="s.html">工作人員入口</a> › 小組長入口</nav>
+
+  <section id="form">
+    <h1>小組長入口</h1>
+    <p class="lead">查自己各段帶哪一組、組員是誰、組員電話。只有寺方名單上的小組長（含兼任）查得到。</p>
+    <form class="box" id="f" autocomplete="off" novalidate>
+      <label for="nm">您的姓名 <small>（跟報名表上的寫法相同）</small></label>
+      <input type="text" id="nm" name="ld-n" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例：王小明" required>
+      <label for="ph">您報名時留的完整電話</label>
+      <input type="tel" id="ph" name="ld-p" inputmode="tel" autocomplete="off" placeholder="例：0912345678" required>
+      <label class="chk"><input type="checkbox" id="rem" checked> 在這支手機記住我（共用的手機、電腦請不要勾）</label>
+      <button class="btn" id="go" type="submit">查詢我帶的組</button>
+      <div class="err" id="err" role="alert" hidden></div>
+      <p class="note">資料只在您的手機上解開，不會傳給任何人。組員電話僅供事先聯絡與集合點名，請勿轉傳。</p>
+    </form>
+  </section>
+
+  <section id="res" hidden></section>
+</div>
+<script src="ground-data/phone_norm.js"></script>
+<script>
+(function(){
+'use strict';
+var ITER=150000, SALT='baoyan-dongtu-2026-leader-v1', LS='ldEntry1';
+var SLOTS=[['t25','12/25（五）去程火車'],['b25','12/25（五）台東站 → 飯店'],['b26am','12/26（六）早上 往動土會場'],['b26pm','12/26（六）下午 會場出發'],
+  ['b26ev','12/26（六）晚餐後 回飯店'],['b27am','12/27（日）早上 飯店出發'],['t27','回程火車']];
+var WK={'12/25':'（五）','12/26':'（六）','12/27':'（日）'};
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function nmNorm(s){s=String(s||'');if(s.normalize)s=s.normalize('NFKC');return s.replace(/\s+/g,'').toUpperCase()}
+function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function hex(a){return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+async function derive(k){
+  var te=new TextEncoder(),km=await crypto.subtle.importKey('raw',te.encode(k),'PBKDF2',false,['deriveBits']);
+  var bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode(SALT),iterations:ITER},km,384));
+  return {id:hex(bits.slice(0,16)),kek:bits.slice(16,48)};
+}
+async function open(kek,c){
+  var raw=b64u(c),k=await crypto.subtle.importKey('raw',kek,'AES-GCM',false,['decrypt']);
+  var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},k,raw.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+var VER=null;
+async function ver(){
+  if(VER)return VER;
+  try{var r=await fetch('ground-data/l/v.json?t='+Date.now(),{cache:'no-store'});VER=r.ok?(await r.json()).ver:Date.now()}catch(e){VER=Math.floor(Date.now()/60000)}
+  return VER;
+}
+/* 姓名＋電話 → 試網站同一套電話查詢鍵（完整號碼 → 末 9 碼 → 補 0 → 外國號碼末 8 碼），解得開就是本人那一包 */
+async function lookup(nm,ph){
+  var n=nmNorm(nm),keys=phoneQueryKeys_(ph),v=await ver(),net=false;
+  if(!n||!keys.length)return {bad:1};
+  for(var i=0;i<keys.length;i++){
+    var d=await derive(n+'|'+keys[i]),r;
+    try{r=await fetch('ground-data/l/'+d.id+'.json?v='+v,{cache:'no-cache'})}catch(e){net=true;continue}
+    if(r.status===404)continue;
+    if(!r.ok){net=true;continue}
+    try{return {data:await open(d.kek,(await r.json()).c)}}catch(e){continue}
+  }
+  return net?{net:1}:{none:1};
+}
+function telOf(ph){
+  var s=String(ph||''),own=s.indexOf('（報名人）')===0;s=s.replace('（報名人）','');
+  var L=phoneSplit_(s),p=L.length?L[0]:'',d=phoneDigits_(p);
+  return {d:d,txt:p,own:own};
+}
+function rowHtml(r){
+  var t=telOf(r.ph);
+  var tel=t.d&&t.d.length>=7?'<a class="tel" href="tel:'+esc(t.d)+'" aria-label="打電話給 '+esc(r.n)+'">📞 '+esc(t.txt)+(t.own?'<br><small>（報名人）</small>':'')+'</a>':'<span class="tel nop">沒有電話</span>';
+  var sub=[];
+  if(r.me)sub.push('您本人');
+  if(r.rel&&r.rel!=='報名者本人')sub.push('報名表填：'+r.rel);
+  if(r.car)sub.push(r.car);
+  if(r.ann)sub.push(r.ann);
+  return '<div class="p'+(r.me?' me':'')+'"><div class="nm"><b>'+esc(r.n)+'</b>'+(sub.length?'<span>'+esc(sub.join('・'))+'</span>':'')+'</div>'+tel+'</div>';
+}
+function pageHtml(p){
+  var n=p.rows.length,h='<div class="pg">';
+  h+='<div class="k">'+esc(p.kind)+'</div>';
+  h+='<div class="g">'+esc(p.secs&&p.secs.length?p.secs.join('、'):p.gid)+(p.jr?'<span class="tag">兼任</span>':'')+'</div>';
+  if(p.lines&&p.lines.length)h+='<ul class="ln">'+p.lines.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
+  h+='<div class="cnt">這一段點名 <b>'+n+'</b> 位</div>';
+  if(p.note)h+='<div class="small">'+esc(p.note)+'</div>';
+  if(p.rgnote&&p.rgnote.length)h+='<div class="small">不在這一組點名：'+esc(p.rgnote.join('；'))+'</div>';
+  // 同一筆報名的人放在一起（照點名表順序）
+  var groups=[],last=null;
+  p.rows.forEach(function(r){if(!last||last.u!==r.u){last={u:r.u,rows:[]};groups.push(last)}last.rows.push(r)});
+  groups.forEach(function(g){h+='<div class="fam">'+(g.rows.length>1?'<div class="fh">同一筆報名（'+g.rows.length+' 位）</div>':'')+g.rows.map(rowHtml).join('')+'</div>'});
+  return h+'</div>';
+}
+function render(D){
+  var by={};D.pages.forEach(function(p){(by[p.slot]=by[p.slot]||[]).push(p)});
+  var h='<div class="bar" id="bar"><div class="row"><div class="who">'+esc(D.ln)+' 小組長</div>'+
+    '<button class="btn2" type="button" id="tg" aria-expanded="true">收合</button><button class="btn2" type="button" id="out">登出</button></div><div class="jump">';
+  SLOTS.forEach(function(s){var ps=by[s[0]];h+='<a href="#s-'+s[0]+'"'+(ps?'':' class="off"')+'>'+esc(lab(s,ps).replace(/（.）/,''))+'</a>'});
+  h+='</div></div><h1 style="margin-top:14px">您各段帶的組</h1><p class="meta">資料時間 '+esc(D.at)+'（跟點名表同一份）。依時間由早到晚；點電話可直接撥打。</p>';
+  SLOTS.forEach(function(s){
+    var ps=by[s[0]];
+    h+='<section class="seg" id="s-'+s[0]+'"><h2>'+esc(lab(s,ps))+'</h2>';
+    h+=ps?ps.map(pageHtml).join(''):'<div class="none">這一段您不用帶組。</div>';
+    h+='</section>';
+  });
+  var other=D.pages.filter(function(p){return SLOTS.every(function(s){return s[0]!==p.slot})});
+  if(other.length)h+='<section class="seg"><h2>其他</h2>'+other.map(pageHtml).join('')+'</section>';
+  h+='<p class="foot">組員電話只供事先聯絡與集合點名，請勿轉傳、勿截圖分享。名單有誤請洽分院窗口。<br><a href="s.html">回工作人員入口</a></p>';
+  var R=$('res');R.innerHTML=h;R.hidden=false;$('form').hidden=true;window.scrollTo(0,0);
+  $('out').onclick=logout;
+  $('tg').onclick=function(){var b=$('bar'),m=b.classList.toggle('min');this.textContent=m?'展開':'收合';this.setAttribute('aria-expanded',String(!m))};
+}
+function lab(s,ps){
+  if(s[0]==='t27'&&ps&&ps[0])return ps[0].date+(WK[ps[0].date]||'')+' 回程火車';
+  if(s[0]==='b26am'&&ps&&ps[0]&&/自行前往/.test(ps[0].seg))return '12/26（六）早上 自行前往會場';
+  return s[1];
+}
+function logout(){try{localStorage.removeItem(LS)}catch(e){}$('res').hidden=true;$('res').innerHTML='';$('form').hidden=false;$('nm').value='';$('ph').value='';$('err').hidden=true;$('nm').focus()}
+function showErr(t){var e=$('err');e.textContent=t;e.hidden=false}
+var busy=false;
+$('f').addEventListener('submit',async function(ev){
+  ev.preventDefault();if(busy)return;
+  var nm=$('nm').value.trim(),ph=$('ph').value.trim();$('err').hidden=true;
+  if(!nm){showErr('請填您的姓名。');$('nm').focus();return}
+  if(phoneDigits_(ph).length<8){showErr('請填完整電話（手機 10 碼，例如 0912345678）。');$('ph').focus();return}
+  if(!window.crypto||!crypto.subtle){showErr('這個瀏覽器太舊，打不開。請改用手機內建的 Safari 或 Chrome。');return}
+  busy=true;var b=$('go');b.disabled=true;b.textContent='查詢中，請稍候…';
+  try{
+    var r=await lookup(nm,ph);
+    if(r.data){
+      try{if($('rem').checked)localStorage.setItem(LS,JSON.stringify({n:nm,p:ph}));else localStorage.removeItem(LS)}catch(e){}
+      render(r.data);
+    }else if(r.net)showErr('網路好像不通，請確認有網路後再按一次。');
+    else showErr('查不到您是小組長。請確認姓名、電話跟報名表上的相同（例如換過手機號碼），或洽您的分院窗口。');
+  }catch(e){showErr('查詢沒有成功，請再按一次；還是不行請洽分院窗口。')}
+  finally{busy=false;b.disabled=false;b.textContent='查詢我帶的組'}
+});
+// 記住的話自動帶入並查詢
+try{var s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.n&&s.p){$('nm').value=s.n;$('ph').value=s.p;$('f').requestSubmit?$('f').requestSubmit():$('go').click()}}catch(e){}
+})();
+</script>
+</body>
+</html>
