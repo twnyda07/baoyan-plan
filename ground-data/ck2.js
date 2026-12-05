@@ -79,9 +79,19 @@ K.nextOpen = function(rec, stg, ms){
 /** 沒開的時候畫面寫什麼：pre＝還沒開（可以試按）；main 一句話；more 其他階段 */
 K.closedMsg = function(rec, stg, ms){
   var N = K.nextOpen(rec, stg, ms);
-  if (!N.length) return { pre:false, main:'自助報到時間已過，有問題請洽櫃台。', more:'' };
+  if (!N.length) return { pre:false, main:'報到時間已結束，請洽櫃台', more:'' };   // ★ 12-05 寺方交辦用字
   var more = N.slice(1).map(function(w){ return (w.l || w.c) + '：' + K.whenTxt(w.f) + '開放'; }).join('；');
   return { pre:true, code:N[0].c, main:K.whenTxt(N[0].f) + '開始報到', more:more };
+};
+/** ★ 12-05 時間窗關著時也列出已報到過的段：['入住報到 12/25 15:02（自己報到）', …]；fi 有給只看那一位（照 K.state：Firebase 已到／這支手機送過） */
+K.doneList = function(rec, stg, live, items, fi){
+  var out = [], SL = { '自':'自己報到', '櫃':'櫃台', '組':'小組長', '紙':'紙本' };
+  (stg || []).forEach(function(w){ var hit = null;
+    (rec.ps || []).forEach(function(p){ if (hit || (fi != null && p.i !== fi)) return; var s = K.state(rec, p, w.c, live, items);
+      if (s.k === 'done') hit = K.act(stg, w.c) + ' ' + s.hm + (SL[s.src] ? '（' + SL[s.src] + '）' : '');
+      else if (s.k === 'pend' || s.k === 'chk') hit = K.act(stg, w.c) + ' ' + (s.hm || '') + '（已送出）'; });
+    if (hit) out.push(hit); });
+  return out;
 };
 /** 摘要確認頁：勾了誰（要報到）、沒勾誰（這一段應到、還沒到、沒勾） */
 K.confirmInfo = function(rec, c, checked, live, items){
@@ -365,6 +375,8 @@ var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DC
   '.ck2p.done,.ck2p.pend{cursor:default}.ck2lock{width:44px;flex:0 0 44px;text-align:center;font-size:22px}' +
   '.ck2sum{margin:12px 0 8px;padding:10px 12px;border-radius:10px;background:transparent;border:1px solid var(--ck-line);font-weight:600}' +
   '.ck2go{display:block;width:100%;min-height:60px;margin:0;border:0;border-radius:12px;background:var(--ck-btn);color:var(--ck-btni);font-size:20px;font-weight:700;cursor:pointer}' +
+  '.ck2go.ck2pre{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 12px;background:transparent;color:var(--ck-btn);border:2px dashed var(--ck-btn);line-height:1.35}.ck2go.ck2pre .l1{font-size:20px}.ck2go.ck2pre .l2{font-size:16px;font-weight:600;color:var(--ck-mute)}.ck2go.ck2end{border-style:solid;border-color:var(--ck-line);color:var(--ck-mute)}' +
+  '.ck2bar .ck2sum.ck2tap{background:var(--ck-y);color:var(--ck-yi);border-radius:8px;font-weight:600}' +
   '.ck2go:disabled{opacity:.4;cursor:not-allowed}.ck2alt{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:var(--ck-acc);font-size:16px;text-decoration:underline;background:none;border:0;padding:0 2px;cursor:pointer}' +
   '.ck2 p.ck2fine{margin:10px 0 0;color:var(--ck-mute);font-size:15px;line-height:1.6}' +   /* 首頁 .gmine p 會蓋顏色，這裡要比它具體 */
   '.ck2b{margin:0 0 10px;padding:12px 14px;border-radius:10px;font-size:17px;line-height:1.6}.ck2b b{display:block;font-size:19px}' +
@@ -500,32 +512,48 @@ function cardMain(cd, ci){
   cd.code = c;
   h += '<div class="ck2sec ck2sep"></div>';   // ★ 12-02 報到這一段不再包一層：黏底的 .ck2bar 的容器要是整張卡（只包報到段的話，停在卡片頂時大鈕會被卡在這一段的頂端、露不出來）
   if (!c){
+    /* ★ 12-05 寺方本人「輸入自己的號碼後，進入後即可有一個按鈕是報到」：沒開放／已結束也一定看得到報到大鈕。
+       還沒開放＝「未開放」樣式，按了只在按鈕上方講一句人話、不送任何東西；已結束＝寫「報到時間已結束，請洽櫃台」；
+       之前已報到過的段（Firebase 或這支手機送過）先列出來，不會因為時間窗關了就看不到 ✓。 */
+    var dn = K.doneList(r, CFG.stg, cd.live, L, fi);
+    if (dn.length) h += '<div class="ck2b g" data-st="done"><b>已報到 ✓</b>' + dn.map(function(x){ return K.esc(x); }).join('<br>') + '</div>';
     if (cm){
-      h += '<div class="ck2b n" data-st="closed"><b>' + K.esc(cm.main) + '</b>' + (cm.more ? K.esc(cm.more) : '') + '</div>';
-      if (cm.pre) h += '<button type="button" class="ck2try" id="ck2try' + ci + '" data-a="try" data-c="' + ci + '" data-code="' + K.esc(cm.code) + '">先試按看看（不會記錄）</button>' +
-        '<p class="ck2fine">工作人員或想先熟悉的人可以先試一次：整個流程都一樣，最後不會送出、不會記錄。</p>';
+      var tap = cd.preTap && Date.now() - cd.preTap < 60000, nx = K.nextOpen(r, CFG.stg, now);
+      if (cm.pre){
+        h += '<div class="ck2b n" data-st="closed"><b>' + K.esc(cm.main) + '</b>' + nx.map(function(w){ return K.esc(K.act(CFG.stg, w.c) + '：' + K.whenTxt(w.f) + '開放'); }).join('<br>') + '</div>' +
+          '<div class="ck2bar" id="ck2bar' + ci + '"><div class="ck2sum' + (tap ? ' ck2tap' : '') + '" id="ck2pm' + ci + '" role="status" aria-live="polite">' +
+          (tap ? '現在還不能報到，剛剛那一下沒有送出任何東西。' + K.esc(cm.main) + '，到時候打開這一頁再按一次就好。' : '報到還沒開放：' + K.esc(cm.main)) + '</div>' +
+          '<button type="button" class="ck2go ck2pre" id="ck2pre' + ci + '" data-a="pre" data-c="' + ci + '" aria-disabled="true" aria-describedby="ck2pm' + ci + '"><span class="l1">' + K.esc(K.act(CFG.stg, cm.code)) + '</span><span class="l2">尚未開放・' + K.esc(K.whenTxt(nx.length ? nx[0].f : '')) + '起可以按</span></button></div>' +
+          '<button type="button" class="ck2try" id="ck2try' + ci + '" data-a="try" data-c="' + ci + '" data-code="' + K.esc(cm.code) + '">試按報到（測試，不會送出）</button>' +
+          '<p class="ck2fine">可以先練習一次：畫面流程跟當天一模一樣，最後不會送出、不會記錄，也不會算成已報到。正式開放後這顆測試鈕會自動不見。</p>';
+      } else {
+        h += '<div class="ck2bar" id="ck2bar' + ci + '"><div class="ck2sum' + (tap ? ' ck2tap' : '') + '" id="ck2pm' + ci + '" role="status" aria-live="polite">' +
+          (tap ? '自助報到已經結束，剛剛那一下沒有送出任何東西。要報到或更正，請到櫃台找工作人員。' : '自助報到的時間已經過了。') + '</div>' +
+          '<button type="button" class="ck2go ck2pre ck2end" id="ck2pre' + ci + '" data-a="pre" data-c="' + ci + '" aria-disabled="true" aria-describedby="ck2pm' + ci + '"><span class="l1">' + K.esc(cm.main) + '</span></button></div>';
+      }
     } else h += '<div class="ck2b n">今天這一筆不需要自助報到；有疑問請洽櫃台。</div>';
     return h + '</div>';
   }
   if (trial){
-    h += '<div class="ck2b t" data-st="trial"><b>試按中・還沒開放，不會記錄</b>正式報到：' + K.esc(cm.main) + '。<br><button type="button" class="ck2btn2" data-a="tend" data-c="' + ci + '">結束試按</button></div>';
+    h += '<div class="ck2b t" data-st="trial"><b>測試中・不會送出、不會記錄</b>這是練習；正式報到：' + K.esc(cm.main) + '。<br><button type="button" class="ck2btn2" data-a="tend" data-c="' + ci + '">結束測試</button></div>';
     if (cd.tdone){
       var td = cd.tdone;
-      h += '<div class="ck2stg">' + K.esc(K.act(CFG.stg, c)) + '（試按）</div><div class="ck2b t" data-st="tdone"><b>這是試按，還沒開放，不會記錄</b>剛剛試的：' + K.esc(td.on.join('、')) + '（共 ' + td.on.length + ' 位）' +
-        (td.miss.length ? '；沒勾：' + K.esc(td.miss.join('、')) : '') + '。<br>' + K.esc(cm.main) + '，到時候請再按一次正式報到。</div>' +
-        '<button type="button" class="ck2back" data-a="tagain" data-c="' + ci + '">再試一次</button>';
+      h += '<div class="ck2stg">' + K.esc(K.act(CFG.stg, c)) + '（測試）</div><div class="ck2b t" data-st="tdone"><b>✓ 測試成功：當天按這顆就完成報到，領小卡請到櫃台出示這個畫面</b>剛剛測試的：' + K.esc(td.on.join('、')) + '（共 ' + td.on.length + ' 位）' +
+        (td.miss.length ? '；沒勾：' + K.esc(td.miss.join('、')) : '') + '。<br>這是測試，沒有送出、沒有記錄，還不算報到。' + K.esc(cm.main) + '，到時候請再按一次正式報到。</div>' +
+        '<button type="button" class="ck2back" data-a="tagain" data-c="' + ci + '">再測試一次</button>' +
+        '<button type="button" class="ck2back" style="margin-top:10px" data-a="tend" data-c="' + ci + '">結束測試</button>';
       return h + '</div>';
     }
   }
   if (cd.cf){
     var inf = K.confirmInfo(r, c, cd.checked, cd.live, L);
     if (inf.on.length){
-      h += '<div class="ck2cf" id="ck2cf' + ci + '" data-st="confirm"><div class="ck2cft">請再確認一次：' + K.esc(K.act(CFG.stg, c)) + (trial ? '（試按）' : '') + '</div>' +
+      h += '<div class="ck2cf" id="ck2cf' + ci + '" data-st="confirm"><div class="ck2cft">請再確認一次：' + K.esc(K.act(CFG.stg, c)) + (trial ? '（測試）' : '') + '</div>' +
         '<div class="ck2cfl"><span>這幾位報到</span><b>' + K.esc(inf.on.join('、')) + '</b>（共 ' + inf.on.length + ' 位）</div>' +
         '<div class="ck2cfl' + (inf.miss.length ? ' miss' : '') + '"><span>沒勾（這次不報到）</span><b>' + (inf.miss.length ? K.esc(inf.miss.join('、')) : '沒有，全部都勾了') + '</b></div>' +
-        '<div class="ck2cfb"><button type="button" class="ck2go" id="ck2ok' + ci + '" data-a="ok" data-c="' + ci + '">' + (trial ? '確定送出（試按，不會記錄）' : '確定送出') + '</button>' +
+        '<div class="ck2cfb"><button type="button" class="ck2go" id="ck2ok' + ci + '" data-a="ok" data-c="' + ci + '">' + (trial ? '確定（測試，不會送出）' : '確定送出') + '</button>' +
         '<button type="button" class="ck2back" id="ck2back' + ci + '" data-a="back" data-c="' + ci + '">回上頁（改勾選）</button></div>' +
-        '<p class="ck2fine">' + (trial ? '這是試按：按「確定送出」也不會送出、不會記錄。' : '送出後就記錄了；沒勾的人之後到了，還可以在這一頁再補報。') + '</p></div>';
+        '<p class="ck2fine">' + (trial ? '這是測試：按「確定」也不會送出、不會記錄。' : '送出後就記錄了；沒勾的人之後到了，還可以在這一頁再補報。') + '</p></div>';
       return h + '</div>';
     }
     cd.cf = false;   // 確認的這段時間大家都被別人報到了：回到一般畫面
@@ -562,7 +590,7 @@ function cardMain(cd, ci){
     var n = cd.checked.filter(function(i){ return (r.ps || []).some(function(p){ return p.i === i && K.state(r, p, c, cd.live, L).k === 'due'; }); }).length;
     /* ★ 12-02 摘要＋大鈕包在 .ck2bar：黏在螢幕底部（position:sticky），一家人多、名單很長也看得到按鈕 */
     h += '<div class="ck2bar" id="ck2bar' + ci + '"><div class="ck2sum" id="ck2sum' + ci + '" aria-live="polite">' + K.esc(K.summary(r, c, cd.checked, cd.live, L)) + '</div>' +
-      '<button type="button" class="ck2go" id="ck2go' + ci + '" data-a="go" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + K.esc(K.act(CFG.stg, c)) + '（' + n + ' 位）</button></div>';
+      '<button type="button" class="ck2go" id="ck2go' + ci + '" data-a="go" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + (trial ? '測試・' : '') + K.esc(K.act(CFG.stg, c)) + '（' + n + ' 位）</button></div>';
   } else if (!ok.length && !sent.length && !q.length) h += '<div class="ck2b n">這一段大家都已經報到了。</div>';
   if (!trial) pk.alts.concat(pk.cur).filter(function(x){ return x && x !== c; }).forEach(function(x){ h += '<button type="button" class="ck2alt" data-a="alt" data-c="' + ci + '" data-code="' + x + '">不是這個？改成' + K.esc(K.act(CFG.stg, x)) + '</button>'; });
   h += '<p class="ck2fine">按錯了？請到櫃台，工作人員可以更正。</p>';
@@ -694,6 +722,7 @@ function onClick(e){
   else if (a === 'back'){ e.preventDefault(); if (CARDS[ci]){ CARDS[ci].cf = false; render(); var g0 = $('ck2go' + ci) || $('ck2c' + ci); if (g0 && g0.scrollIntoView) g0.scrollIntoView({ block:'center' }); } }
   else if (a === 'try'){ e.preventDefault(); var ct = CARDS[ci]; if (!ct) return; ct.trial = t.getAttribute('data-code'); ct.tdone = null; ct.cf = false;
     ct.code = ct.trial; ct.checked = defOf(ct, ct.code, items()); ct.touched = false; render(); showCf(ci); }
+  else if (a === 'pre'){ e.preventDefault(); var cp = CARDS[ci]; if (!cp) return; cp.preTap = Date.now(); render(); var bp = $('ck2pre' + ci); if (bp && bp.focus) try { bp.focus({ preventScroll:true }); } catch (x){ bp.focus(); } }   // ★ 12-05 未開放／已結束：只講一句人話，不送任何東西
   else if (a === 'tagain'){ e.preventDefault(); var ca = CARDS[ci]; if (!ca) return; ca.tdone = null; ca.cf = false; ca.checked = defOf(ca, ca.code, items()); render(); }
   else if (a === 'tend'){ e.preventDefault(); var ce = CARDS[ci]; if (!ce) return; ce.trial = ''; ce.tdone = null; ce.cf = false; ce.code = ''; ce.checked = []; render(); }
   else if (a === 'alt'){ e.preventDefault(); var cd = CARDS[ci]; cd.code = t.getAttribute('data-code'); cd.cf = false; cd.checked = defOf(cd, cd.code, items()); render(); }
