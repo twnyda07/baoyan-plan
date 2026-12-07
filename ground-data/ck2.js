@@ -222,6 +222,28 @@ K.brpHide = function(rec, stg, ms){ return !!K.pick(rec, stg, ms).cur; };
 K.brpBtn = function(S){ return (S && S.h ? '回報已入住' : '回報已上車') + '（給小組長對照）'; };
 /** 自助頁要出的趟次：跟報到重疊的（帶 ck）不出（按報到就算本人勾） */
 K.brpList = function(brp){ return (brp || []).filter(function(x){ return x && x.c && !x.ck; }); };
+/** ★ 12-07 Q46（寺方本人 12-07 裁示）：這一筆裡搭 12/25 去程火車的人（小卡「12/25 去程」寫「…站 HH:MM 集合」；「不搭（自行前往）」、
+ *  沒有小卡、小卡還沒公告＝不算）→ 序號陣列。只看資料，不猜。 */
+K.t25Who = function(rec){
+  var cd = rec && rec.cd, out = []; if (!cd) return out;
+  (rec.ps || []).forEach(function(p){ var c = cd[p.i]; if (!c || !c.b) return;
+    c.b.forEach(function(x){ if (String(x[0] || '').indexOf('12/25 去程') === 0 && /集合/.test(String(x[1] || '')) && !/不搭/.test(String(x[1] || '')) && out.indexOf(p.i) < 0) out.push(p.i); }); });
+  return out;
+};
+/** ★ 12-07 Q46：12/25 去程火車上車報到先出（11:00 入住開放後到去程火車截止 16:50 之前）。
+ *  回 null（照舊）或 {S:去程那一趟, lead:true＝火車還有人沒勾（火車鈕是深色主鈕、入住報到放第二顆淺色）}。
+ *  條件：入住報到開放了（原本會把回報區整塊藏起來＝K.brpHide；11:00 前畫面不變）、v.json 有 t25 這一趟、今天就是那一天、還沒截止、
+ *  回報收件時間窗開著、這一筆有人搭去程火車。 */
+K.trainFirst = function(rec, stg, brp, brpw, ms, bitems){
+  if (!K.brpHide(rec, stg, ms)) return null;
+  var S = K.brpList(brp).filter(function(x){ return x.c === 't25'; })[0];
+  if (!S || K.brpEnded(S, ms) || S.d !== K.md(ms) || !K.brpOpen(brpw, ms)) return null;
+  var who = K.t25Who(rec); if (!who.length) return null;
+  var m = K.brpMine(bitems, rec.k, 't25');
+  return { S:S, lead:who.some(function(i){ return !(m[i] && m[i].m === 'u'); }) };
+};
+/** ★ 12-07 Q46：去程火車那一顆的字 */
+K.t25Btn = function(n){ return '去程火車上車報到' + (n ? '（' + n + ' 位）' : ''); };
 /** 台北日期「12/25」 */
 K.md = function(ms){ var d = new Date(ms + 8 * 3600e3); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
 /** 這支手機對這一筆、這一趟送過的：{序: {m:'u'|'x', hm, s}}（後送的蓋前面的） */
@@ -397,6 +419,8 @@ var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DC
   '.ck2brp .ck2sel{display:block;width:100%;min-height:48px;font-size:17px;padding:6px 10px;margin:4px 0 8px;border-radius:10px;border:1px solid var(--ck-line);background:var(--ck-bg);color:var(--ck-ink)}' +
   '.ck2brp .ck2lb{display:block;color:var(--ck-mute);font-size:15px}' +
   '.ck2bgo{display:block;width:100%;min-height:52px;margin:6px 0 0;border-radius:12px;border:1.5px solid var(--ck-acc);background:transparent;color:var(--ck-acc);font-size:17px;font-weight:600;padding:6px 10px;cursor:pointer}.ck2bgo:disabled{opacity:.4;cursor:not-allowed}' +
+  '.ck2bgo.ck2bgo1{min-height:60px;border:0;background:var(--ck-btn);color:var(--ck-btni);font-size:20px;font-weight:700}.ck2bgo.ck2bgo1:disabled{opacity:.4}' +   /* ★ 12-07 Q46 去程火車深色大鈕 */
+  '.ck2bar.ck2bar2{position:static;margin:12px 0 0;padding:0;border-top:0;box-shadow:none;background:transparent}.ck2go.ck2go2{background:transparent;color:var(--ck-btn);border:2px solid var(--ck-btn)}.ck2go.ck2go2:disabled{opacity:.4}' +   /* ★ 12-07 Q46 入住報到第二顆 */
   /* ★ 12-01 點自己的名字 */
   '.ck2who{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-height:64px;margin:10px 0 0;padding:8px 16px;border-radius:12px;border:2px solid var(--ck-acc);background:transparent;color:var(--ck-ink);font-size:21px;font-weight:700;text-align:left;cursor:pointer}' +
   '.ck2who small{font-size:15px;font-weight:400;color:var(--ck-mute);margin-top:2px}.ck2who:active{background:var(--ck-y)}' +
@@ -424,13 +448,16 @@ function ttHTML(r){ return r.tt ? '<div class="ck2tt">' + K.esc(r.tt).split('\u3
 function cxHTML(r){
   if (C.now() >= CX_END) return '<span class="ck2cx ck2cxoff" role="button" aria-disabled="true">線上取消已截止</span><p class="ck2cxdl">' + K.esc(CX_MSG) + '</p>';
   return (r.cx && /^https:\/\/script\.google\.com\//.test(r.cx)) ? '<a class="ck2cx" href="' + K.esc(r.cx) + '" target="_blank" rel="noopener nofollow">不能來了？取消報名（也可以只取消幾位同行者）</a><p class="ck2cxdl">' + K.esc(CX_TXT) + ' 截止</p>' : ''; }
-function cardHTML(cd, ci){ var m = cardMain(cd, ci); return m.slice(0, m.length - 6) + brpHTML(cd, ci) + cxHTML(cd.rec) + '</div>'; }
+function tfOf(cd){ return (!CFG || cd.trial || cd.rec.vo || (CFG && CFG.open === false)) ? null : K.trainFirst(cd.rec, CFG.stg, CFG.brp, CFG.brpw, C.now(), bItems()); }
+/* ★ 12-07 Q46：12/25 11:00～16:50 搭去程火車的人：火車那一塊放在入住報到上面（深色大鈕），入住報到放第二顆（淺色、不黏底）；16:50 起照舊 */
+function cardHTML(cd, ci){ var tf = tfOf(cd); cd.tf = tf; var m = cardMain(cd, ci, tf ? brpHTML(cd, ci, tf) : ''); return m.slice(0, m.length - 6) + (tf ? '' : brpHTML(cd, ci)) + cxHTML(cd.rec) + '</div>'; }
 function bLabel(c){ var x = (CFG.brp || []).filter(function(y){ return y.c === c; })[0]; return x || { c:c, l:c }; }
-function brpHTML(cd, ci){
+function brpHTML(cd, ci, tf){
   var list = K.brpList(CFG && CFG.brp);
   if (!list.length || cd.trial || cd.rec.vo) return '';
-  if (K.brpHide(cd.rec, CFG.stg, C.now())) return '';   // ★ 12-01 B：新的大「報到」鈕在時段內＝整塊不出（畫面上一次只有一顆深色大鈕）
-  var r = cd.rec, now = C.now(), BI = bItems(), h = '<div class="ck2sec ck2brp" id="ck2brp' + ci + '"><div class="ck2stg">上車／入住回報（自己勾，給小組長對照）</div>';
+  if (!tf && K.brpHide(cd.rec, CFG.stg, C.now())) return '';   // ★ 12-01 B：新的大「報到」鈕在時段內＝整塊不出（畫面上一次只有一顆深色大鈕）
+  var r = cd.rec, now = C.now(), BI = bItems(), h = '<div class="ck2sec ck2brp' + (tf ? ' ck2tf' : '') + '" id="ck2brp' + ci + '"><div class="ck2stg">' + (tf ? (tf.lead ? '① 現在先按：' : '') + '去程火車上車報到' : '上車／入住回報（自己勾，給小組長對照）') + '</div>';
+  if (tf && !cd.bs) cd.bs = 't25';   // ★ 12-07 Q46：火車先出＝預設就是去程火車
   var cov = (CFG.brp || []).filter(function(x){ return x.ck; }).map(function(x){ return x.l; });
   if (!K.brpOpen(CFG.brpw, now)){
     return h + '<div class="ck2b n">' + K.esc(K.whenTxt(CFG.brpw[0]).replace(' 當天', '') || '12/24') + ' 起開放。到時候上了車、進了飯店，在這裡勾「我已上車／我已入住」。</div></div>';
@@ -465,16 +492,18 @@ function brpHTML(cd, ci){
     else h += '<label class="ck2p due" for="' + id + '"><input type="checkbox" id="' + id + '" data-a="bt" data-c="' + ci + '" data-i="' + p.i + '"' + (cd.bchk.indexOf(p.i) >= 0 ? ' checked' : '') + '>' + W + '</span></label>';
   });
   var n = cd.bchk.filter(function(i){ return !(mine[i] && mine[i].m === 'u'); }).length;
-  if (on.length < (r.ps || []).length) h += '<button type="button" class="ck2bgo" id="ck2bgo' + ci + '" data-a="bgo" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + K.brpBtn(S) + '</button>';   // ★ 12-01 B：淺色細框（不是深色實心）
+  if (on.length < (r.ps || []).length) h += '<button type="button" class="ck2bgo' + (tf && c === 't25' ? ' ck2bgo1' : '') + '" id="ck2bgo' + ci + '" data-a="bgo" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + K.esc(bBtnTxt(cd, n)) + '</button>';   // ★ 12-01 B：淺色細框（不是深色實心）
   if (on.length) h += '<button type="button" class="ck2back" style="margin-top:10px" data-a="bundo" data-c="' + ci + '">按錯了，取消剛剛的勾選</button>';
-  h += '<p class="ck2fine">這是給小組長對照用的，不是報到；勾了就算。' + (cov.length ? K.esc(cov.join('、')) + '：到時候按「報到」就算您自己勾了。' : '') + '報名者可以一起替同行者勾（同一筆報名）。</p>';
+  if (tf && c === 't25') h += '<p class="ck2fine">上了火車就勾、按上面這顆，小組長那邊 1～2 分鐘內會看到。報名者可以一起替同行者勾（同一筆報名）。</p>';
+  else h += '<p class="ck2fine">這是給小組長對照用的，不是報到；勾了就算。' + (cov.length ? K.esc(cov.join('、')) + '：到時候按「報到」就算您自己勾了。' : '') + '報名者可以一起替同行者勾（同一筆報名）。</p>';
   return h + '</div>';
 }
 function bRefresh(ci){
   var cd = CARDS[ci]; if (!cd || !cd.bs) return; var b = $('ck2bgo' + ci); if (!b) return;
   var mine = K.brpMine(bItems(), cd.rec.k, cd.bs), n = cd.bchk.filter(function(i){ return !(mine[i] && mine[i].m === 'u'); }).length;
-  b.textContent = K.brpBtn(bLabel(cd.bs)); b.disabled = !n;
+  b.textContent = bBtnTxt(cd, n); b.disabled = !n;
 }
+function bBtnTxt(cd, n){ return cd.tf && cd.bs === 't25' ? K.t25Btn(n) : K.brpBtn(bLabel(cd.bs)); }
 function bSend(ci){
   var cd = CARDS[ci]; if (!cd || cd.bbusy || !cd.bcf) return;
   var r = cd.rec, c = cd.bs, mark = cd.bcf, mine = K.brpMine(bItems(), r.k, c);
@@ -492,7 +521,7 @@ function bSend(ci){
   cd.bbusy = false; render();                     /* 樂觀：立刻顯示「已送出」 */
   bTrySend(it).then(function(){ if (C.active) render(); });
 }
-function cardMain(cd, ci){
+function cardMain(cd, ci, pre){
   var r = cd.rec, L = items(), h = '<div class="ck2card" id="ck2c' + ci + '">' + (CARDS.length > 1 ? '<small>第 ' + (ci + 1) + ' 筆（共 ' + CARDS.length + ' 筆）</small>' : '') +
     ttHTML(r) + focusHead(r), fi = (FOCUS && FOCUS.k === r.k) ? FOCUS.i : null, rows = [['所屬分院', r.br], ['同行者', K.mates(r, fi)]], card = ('rm' in r) && !(CFG && CFG.open === false);   // ★ 12-01 小卡還沒公告（v.json open:false）＝就算資料帶了房號也不畫
   var pc = !(CFG && CFG.open === false) ? K.cardOf(r, fi == null ? 0 : fi) : null;   // ★ 12-02 紙本小卡全部格（點的那一位自己那一張）
@@ -516,6 +545,7 @@ function cardMain(cd, ci){
   var c = trial ? cd.trial : (cd.code && (cd.code === pk.cur || pk.alts.indexOf(cd.code) >= 0) ? cd.code : pk.cur);
   if (c !== cd.code){ cd.checked = c ? defOf(cd, c, L) : []; cd.touched = false; cd.cf = false; }   // 時間窗換了（例如過了午夜）：重算預設
   cd.code = c;
+  if (pre) h += pre;   // ★ 12-07 Q46：火車那一塊放在入住報到上面
   h += '<div class="ck2sec ck2sep"></div>';   // ★ 12-02 報到這一段不再包一層：黏底的 .ck2bar 的容器要是整張卡（只包報到段的話，停在卡片頂時大鈕會被卡在這一段的頂端、露不出來）
   if (!c){
     /* ★ 12-05 寺方本人「輸入自己的號碼後，進入後即可有一個按鈕是報到」：沒開放／已結束也一定看得到報到大鈕。
@@ -565,7 +595,8 @@ function cardMain(cd, ci){
     cd.cf = false;   // 確認的這段時間大家都被別人報到了：回到一般畫面
   }
   var lab = K.stgLabel(CFG.stg, c), mine = L.filter(function(it){ return it.k === r.k && it.st === c; });
-  h += '<div class="ck2stg">' + K.esc(K.act(CFG.stg, c)) + '</div>';
+  var sec = !!(pre && cd.tf && cd.tf.lead);   // ★ 12-07 Q46：火車還有人沒勾＝入住報到是第二顆（淺色、不黏底）
+  h += '<div class="ck2stg">' + (sec ? '② 到了飯店再按：' : '') + K.esc(K.act(CFG.stg, c)) + '</div>';
   /* 狀態橫幅：綠＝已確認、黃＝已送出、紅底＝網路不通暫存中 */
   var ok = mine.filter(function(it){ return it.s === 'c'; }), sent = mine.filter(function(it){ return it.s === 's' || (it.s === 'q' && !it.fail); }), q = mine.filter(function(it){ return it.s === 'q' && it.fail; });
   var nm = function(ids){ return ids.map(function(i){ var p = (r.ps || []).filter(function(x){ return x.i === i; })[0]; return p ? K.short(p) : '第 ' + (i + 1) + ' 位'; }).join('、'); };
@@ -595,8 +626,8 @@ function cardMain(cd, ci){
   if (dueN){
     var n = cd.checked.filter(function(i){ return (r.ps || []).some(function(p){ return p.i === i && K.state(r, p, c, cd.live, L).k === 'due'; }); }).length;
     /* ★ 12-02 摘要＋大鈕包在 .ck2bar：黏在螢幕底部（position:sticky），一家人多、名單很長也看得到按鈕 */
-    h += '<div class="ck2bar" id="ck2bar' + ci + '"><div class="ck2sum" id="ck2sum' + ci + '" aria-live="polite">' + K.esc(K.summary(r, c, cd.checked, cd.live, L)) + '</div>' +
-      '<button type="button" class="ck2go" id="ck2go' + ci + '" data-a="go" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + (trial ? '測試・' : '') + K.esc(K.act(CFG.stg, c)) + '（' + n + ' 位）</button></div>';
+    h += '<div class="ck2bar' + (sec ? ' ck2bar2' : '') + '" id="ck2bar' + ci + '"><div class="ck2sum" id="ck2sum' + ci + '" aria-live="polite">' + K.esc(K.summary(r, c, cd.checked, cd.live, L)) + '</div>' +
+      '<button type="button" class="ck2go' + (sec ? ' ck2go2' : '') + '" id="ck2go' + ci + '" data-a="go" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + (trial ? '測試・' : '') + K.esc(K.act(CFG.stg, c)) + '（' + n + ' 位）</button></div>';
   } else if (!ok.length && !sent.length && !q.length) h += '<div class="ck2b n">這一段大家都已經報到了。</div>';
   if (!trial) pk.alts.concat(pk.cur).filter(function(x){ return x && x !== c; }).forEach(function(x){ h += '<button type="button" class="ck2alt" data-a="alt" data-c="' + ci + '" data-code="' + x + '">不是這個？改成' + K.esc(K.act(CFG.stg, x)) + '</button>'; });
   h += '<p class="ck2fine">按錯了？請到櫃台，工作人員可以更正。</p>';
