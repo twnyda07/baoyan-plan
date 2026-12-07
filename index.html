@@ -759,7 +759,7 @@ nav.hasmore::after{display:block}
           <p class="note">為保護個資，姓名以中間字遮蔽顯示，且不會顯示電話、證件號碼與出生日期；您輸入的電話只在您的手機上用來解開資料，不會送出。</p>
           <div class="gcancel" id="gcancel">
             <div class="lbl">不能來了？取消報名</div>
-            <p>輸入<b>報名者本人姓名</b>＋<b>報名時的完整電話</b>，逐一勾選要取消的人，檢查後送出，<b>送出即生效</b>（不用等工作人員電話）。線上取消到 <b>12/5（六）晚上 11:59</b>，之後請聯絡您的分院窗口。</p>
+            <p>輸入<b>報名者本人姓名</b>＋<b>報名時的完整電話</b>，逐一勾選要取消的人，檢查後送出，<b>送出即生效</b>（不用等工作人員電話）。線上取消到 <b>12/10（四）晚上 11:59</b>，之後請聯絡您的分院窗口。</p>
             <a class="gbtn gcancelb" id="gcancelb" href="https://script.google.com/macros/s/AKfycbyxgmpID1zRAxC5YiJyc_zaFWIww5lDov0ph07CT6HqBvTNAPiY1gLklPnX3BSjE8ag/exec?p=cancel" target="_blank" rel="noopener nofollow">取消報名　→</a>
           </div>
         </div>
@@ -1444,7 +1444,7 @@ sweep();
    資料是 /ground-data/ 的加密檔：電話或代碼在這支手機上算出檔名與金鑰、自己解開；不經 Apps Script、不送出電話。
    報到（12/25 入住、12/26 上車當天）直接送 Google 表單，後台每分鐘整批寫入；畫面先顯示已收到（樂觀）。 */
 (function(){
-var CXEND=Date.parse('2026-12-05T23:59:59+08:00');   /* 自助取消報名截止（寺方 11-11；後台同一個時間也會關） */
+var CXEND=Date.parse('2026-12-10T23:59:59+08:00');   /* 自助取消報名截止（寺方 12-03 #98：取消到 12/10 都能自己取消；後台同一個時間關） */
 var B='/ground-data/',CFG={ITER:150000,SALT:'baoyan-dongtu-2026-checkin-v2',form:'',entry:'',from:'',to:''},te=new TextEncoder(),RECS=[];
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -1551,7 +1551,7 @@ $('gmq').onsubmit=async function(e){e.preventDefault();
   if(window.GMCK2)GMCK2.src={s:'q',p:k.p,kek:k.kek};await show(await open_(k.kek,f.c))}catch(e){msg('讀不到資料（'+esc(e.message)+'），請稍後再試，或改輸入電話查詢。','bad')}})();
 })();
 </script>
-<script>(function(){var c=document.getElementById('gcancel');if(!c)return;if(Date.now()>Date.parse('2026-12-05T23:59:59+08:00'))c.innerHTML='<div class="lbl">取消報名</div><p>線上取消已在 12/5（六）晚上 11:59 截止，要取消或更改請聯絡您的分院窗口（電話在下方）。</p>';})();</script>
+<script>(function(){var c=document.getElementById('gcancel');if(!c)return;if(Date.now()>Date.parse('2026-12-10T23:59:59+08:00'))c.innerHTML='<div class="lbl">取消報名</div><p>線上取消已在 12/10（四）晚上 11:59 截止，要取消或更改請聯絡您的分院窗口（電話在下方）。</p>';})();</script>
 <script src="/ground-data/ck2.js" defer></script>
 <script src="/ground-data/phone_norm.js" defer></script>
 <script>
