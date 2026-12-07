@@ -168,7 +168,7 @@ function rowHtml(r){
   if(r.me)sub.push('您本人');
   if(r.rel&&r.rel!=='報名者本人')sub.push('報名表填：'+r.rel);
   if(r.car)sub.push(r.car);
-  if(r.ann)sub.push(r.ann);
+  if(r.ann)sub.push('（也是小組長，這段當組員）');   /* ★ 12-07 寺方本人 Z1 B：不寫別段、組名、「帶」，只寫這一句 */
   return '<div class="p'+(r.me?' me':'')+'"><div class="nm"><b>'+esc(r.n)+'</b>'+(sub.length?'<span>'+esc(sub.join('・'))+'</span>':'')+'</div>'+tel+'</div>';
 }
 /* ★ 12-05 寺方本人「李家慶…這二段是哪裡到哪裡的行程，看了很疑惑」：
