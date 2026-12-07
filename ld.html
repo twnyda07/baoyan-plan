@@ -210,15 +210,17 @@ function cardHtml(ps){   // ps＝同一段、同一台車（kind 相同）的幾
   h+='<div class="cnt">這一段您要點名 <b>'+n+'</b> 位'+(ps.length>1?'（'+ps.length+' 個組）':'')+'</div>';
   ps.forEach(function(p){
     h+='<div class="gl">'+esc(grpLabel(p))+'<span class="gn">'+p.rows.length+' 位</span>'+(p.jr?'<span class="tag">兼任</span>':'')+'</div>';
-    if(p.note)h+='<div class="small">'+esc(p.note)+'</div>';
-    if(p.rgnote&&p.rgnote.length)h+='<div class="small">不在這一組點名：'+esc(p.rgnote.join('；'))+'</div>';
+    if(p.note&&!/不在這|不搭|不坐|帶/.test(p.note))h+='<div class="small">'+esc(p.note)+'</div>';
     h+=rowsHtml(p.rows);
   });
   return h+'</div>';
 }
+/* ★ 12-07 寺方本人「如果不在那段的組員，不要顯示出來，也不用說是別的哪一位組長帶」＋「照這樣改」：
+   每一段只列這位小組長這一段要點名的組員；不出「不在這一組點名」、不寫別的組長、不寫「由…帶」；沒有人的頁不出卡。 */
+function mine(ps){return (ps||[]).filter(function(p){return p.rows&&p.rows.length})}
 function cardsHtml(ps){var by=[],ix={};ps.forEach(function(p){var k=p.kind;if(!(k in ix)){ix[k]=by.length;by.push([])}by[ix[k]].push(p)});return by.map(cardHtml).join('')}
 function render(D){
-  var by={};D.pages.forEach(function(p){(by[p.slot]=by[p.slot]||[]).push(p)});
+  var by={};mine(D.pages).forEach(function(p){(by[p.slot]=by[p.slot]||[]).push(p)});
   var h='<div class="bar" id="bar"><div class="row"><div class="who">'+esc(D.ln)+'</div>'+
     '<button class="btn2 ckb" type="button" id="ck2">回報出席</button><button class="btn2" type="button" id="tg" aria-expanded="true">收合</button><button class="btn2" type="button" id="out">登出</button></div><div class="jump">';
   SLOTS.forEach(function(s){var ps=by[s[0]];h+='<a href="#s-'+s[0]+'"'+(ps?'':' class="off"')+'>'+esc(lab(s,ps).replace(/（.）/,''))+'</a>'});
@@ -230,10 +232,10 @@ function render(D){
   SLOTS.forEach(function(s){
     var ps=by[s[0]];
     h+='<section class="seg" id="s-'+s[0]+'"><h2>'+esc(lab(s,ps))+'</h2>';
-    h+=ps?cardsHtml(ps):'<div class="none">這一段您不用帶組。</div>';
+    h+=ps?cardsHtml(ps):'<div class="none">這一段您沒有要點名的組員</div>';
     h+='</section>';
   });
-  var other=D.pages.filter(function(p){return SLOTS.every(function(s){return s[0]!==p.slot})});
+  var other=mine(D.pages).filter(function(p){return SLOTS.every(function(s){return s[0]!==p.slot})});
   if(other.length)h+='<section class="seg"><h2>其他</h2>'+cardsHtml(other)+'</section>';
   h+='<p class="foot">組員電話只供事先聯絡與集合點名，請勿轉傳、勿截圖分享。名單有誤請洽分院窗口。<br><a href="s.html">回工作人員入口</a></p>';
   var R=$('res');R.innerHTML=h;R.hidden=false;$('form').hidden=true;window.scrollTo(0,0);
