@@ -122,8 +122,9 @@ K.role = function(p){ return p.i === 0 ? '本人' : '同行者'; };
 /** 這支電話底下的每一位：[{ri 第幾筆, k, i, nm 顯示名, sub 小字（本人／某某的同行者；同名的加「第 N 筆報名」）}] */
 K.people = function(list){
   var out = [], cnt = {};
-  (list || []).forEach(function(r, ri){ var own = (r.ps || [])[0];
-    (r.ps || []).forEach(function(p){ out.push({ ri:ri, k:r.k, i:p.i, nm:K.who(p), sub:r.vo ? '志工' : p.i === 0 ? '報名者本人' : (own && own.n ? own.n + ' 的同行者' : '同行者') }); }); });
+  /* ★ 12-07 21:5x 報名者本人可以單獨取消（ps 沒有序 0）：「誰的同行者」找序 0，沒有就用這一筆的報名者姓名（r.n），不可以拿第一位當報名者 */
+  (list || []).forEach(function(r, ri){ var own = (r.ps || []).filter(function(p){ return p.i === 0; })[0], ownN = (own && own.n) || r.n || '';
+    (r.ps || []).forEach(function(p){ out.push({ ri:ri, k:r.k, i:p.i, nm:K.who(p), sub:r.vo ? '志工' : p.i === 0 ? '報名者本人' : (ownN ? ownN + ' 的同行者' : '同行者') }); }); });
   out.forEach(function(x){ cnt[x.nm] = (cnt[x.nm] || 0) + 1; });
   out.forEach(function(x){ if (cnt[x.nm] > 1 && (list || []).length > 1) x.sub += '（第 ' + (x.ri + 1) + ' 筆報名）'; });
   return out;
