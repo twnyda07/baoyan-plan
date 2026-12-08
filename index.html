@@ -749,7 +749,7 @@ nav.hasmore::after{display:block}
         <p class="gctanote">「報名影片教學」示範報名表的填寫方式；「動土大典報名」為參加大典，「報名志工」為擔任大典志工；「登記牌位暨報名三皈五戒」連往寶嚴禪寺報名系統，以姓名與手機號碼登入後辦理。</p>
         <div class="gmine" id="gmine">
           <div class="lbl">已經報名了？查自己的安排</div>
-          <p>輸入報名時填的<b>完整電話</b>（本人或同行家人的電話都可以），即可查詢您的小組、遊覽車與房號，以及大會的最新安排；掃通知單上的 QR code 也會直接開。內容會隨大會作業陸續更新，出發前請再查一次。</p>
+          <p>輸入<b>報名者本人</b>報名時填的<b>完整電話</b>，即可查詢您的小組、遊覽車與房號，以及大會的最新安排；掃通知單上的 QR code 也會直接開。內容會隨大會作業陸續更新，出發前請再查一次。</p>
           <form class="gmq" id="gmq" autocomplete="off" onsubmit="return false">
             <input id="gmp" name="q_x" type="tel" inputmode="tel" autocomplete="off" placeholder="例如 0912-345-678" aria-label="報名時填的電話">
             <button class="gbtn gmineb" id="gmgo" type="submit">查詢我的安排</button>
@@ -1541,7 +1541,7 @@ $('gmq').onsubmit=async function(e){e.preventDefault();
  if(!keys.length){msg('請輸入完整的電話號碼（手機 10 碼，或市話含區碼）','bad');return false}
  $('gmgo').disabled=true;msg('查詢中…');
  try{var got=null;for(var i=0;i<keys.length&&!got;i++){var d=await derive(keys[i]),f=await getFile(d.p+'.json');if(f)got=await open_(d.kek,f.c)}
-  if(!got){msg('查不到這支電話的報名資料。請確認是報名時填的電話（本人或同行家人皆可），或洽所屬分院。','bad');return false}
+  if(!got){msg('查不到這支電話的報名資料。請確認是報名者本人報名時填的電話，或洽所屬分院。','bad');return false}
   $('gmp').value='';if(window.GMCK2)GMCK2.src={s:'p',p:d.p,kek:d.kek};await show(got)}catch(err){msg('目前查不到（'+esc(err.message)+'），請稍後再按一次。','bad')}
  finally{$('gmgo').disabled=false}return false};
 (async function(){var m=/[#&]q=([A-Za-z0-9_-]{20,30})/.exec(location.hash);if(!m)return;
