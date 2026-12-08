@@ -563,7 +563,7 @@ function brpHTML(cd, ci, tf){
     cd.bcf = '';
   }
   if (q.length) h += '<div class="ck2b r" data-st="bq"><b>網路不通，這支手機已經記下來</b>連上網會自動送出，不用再按。</div>';
-  else if (on.length) h += '<div class="ck2b y" data-st="bs"><b>✓ 已送出：' + K.esc(act) + '</b><br>' + on.map(function(p){ return '<span class="ck2nw">' + K.esc(nm([p.i]) + ' ' + mine[p.i].hm) + '</span>'; }).join('、') + '<br>小組長那邊 1～2 分鐘內會看到，跟他勾的自動比對。</div>';   // ★ 12-08 第 28 項：逐人列各自的時間
+  else if (on.length) h += '<div class="ck2b y" data-st="bs"><b>✓ 已送出：' + K.esc(act) + '</b>' + on.map(function(p){ return '<span class="ck2nw">' + K.esc(nm([p.i]) + ' ' + mine[p.i].hm) + '</span>'; }).join('、') + '<br>小組長那邊 1～2 分鐘內會看到，跟他勾的自動比對。</div>';   // ★ 12-08 第 28 項：逐人列各自的時間
   (r.ps || []).forEach(function(p){
     var m = mine[p.i], id = 'ck2b_' + ci + '_' + p.i, W = '<span class="ck2w"><em>' + K.role(p) + '</em>' + K.esc(K.who(p));
     if (m && m.m === 'u') h += '<div class="ck2p done" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">✓</span>' + W + '<span class="ck2s">✓ ' + act + '（' + K.esc(m.hm) + ' 這支手機勾的）</span></span></div>';
@@ -696,7 +696,7 @@ function cardMain(cd, ci, pre){
   var gotNow = K.pst(cd.live && cd.live.pst ? cd.live.pst[c] : ''), okIds = [].concat.apply([], ok.map(function(it){ return it.ids; }));
   var okIn = okIds.filter(function(i){ return gotNow[i]; }), okChk = okIds.filter(function(i){ return !gotNow[i]; });
   var nmT = function(ids){ return ids.map(function(i){ var p = (r.ps || []).filter(function(x){ return x.i === i; })[0], st0 = p ? K.state(r, p, c, cd.live, L) : null; return (p ? K.short(p) : '第 ' + (i + 1) + ' 位') + (st0 && st0.hm ? ' ' + st0.hm : ''); }).join('、'); };   // ★ 12-08 第 28 項
-  if (okIn.length) h += '<div class="ck2b g" data-st="c"><b>已報到 ✓（工作人員看得到了）</b><br>' + K.esc(lab) + '：' + nmT(okIn).split('、').map(function(x){ return '<span class="ck2nw">' + K.esc(x) + '</span>'; }).join('、') + '<br>領房卡、小卡時請出示這個畫面。</div>';
+  if (okIn.length) h += '<div class="ck2b g" data-st="c"><b>已報到 ✓（工作人員看得到了）</b>' + K.esc(lab) + '：' + nmT(okIn).split('、').map(function(x){ return '<span class="ck2nw">' + K.esc(x) + '</span>'; }).join('、') + '<br>領房卡、小卡時請出示這個畫面。</div>';
   if (cd.err) h += '<div class="ck2b r" data-st="err" role="alert"><b>' + K.esc(cd.err) + '</b>請到櫃台，工作人員會幫您報到。</div>';   // ★ 12-02 講人話；技術細節只寫 console
   var rmS = reNow.filter(function(it){ return it.rm.length; });
   if (rmS.length){ var rl = rmS[rmS.length - 1];
