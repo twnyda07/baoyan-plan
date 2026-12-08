@@ -262,7 +262,7 @@ K.brpLine = function(rec, c, ids, op, iso, src, mark){
 /** ★ 12-01 B（寺方本人 11:33「每個人用自己手機按自己的報到」）：新的大「報到」鈕在時段內（stg 任一段開著、這一筆有人應到）→ 回報區整塊不出 */
 K.brpHide = function(rec, stg, ms){ return !!K.pick(rec, stg, ms).cur; };
 /** 回報區按鈕字（淺色細框）：入住類（h:1）「回報已入住」，其他「回報已上車」 */
-K.brpBtn = function(S){ return (S && S.h ? '回報已入住' : '回報已上車') + '（給小組長對照）'; };
+K.brpBtn = function(S){ return '告訴小組長：' + (S && S.h ? '我已入住' : '我已上車'); };   // ★ 12-08 寺方「全部照建議」第 6 項：原本「回報已上車（給小組長對照）」太像報到鈕
 /** 自助頁要出的趟次：跟報到重疊的（帶 ck）不出（按報到就算本人勾） */
 K.brpList = function(brp){ return (brp || []).filter(function(x){ return x && x.c && !x.ck; }); };
 /** ★ 12-07 Q46（寺方本人 12-07 裁示）：這一筆裡搭 12/25 去程火車的人（小卡「12/25 去程」寫「…站 HH:MM 集合」；「不搭（自行前往）」、
@@ -349,6 +349,31 @@ async function send(it){
   var body = new URLSearchParams(); body.set(CFG.entry, it.line);
   await fetch(CFG.form, { method:'POST', mode:'no-cors', body:body, signal:withTimeout(C.T.sendTimeout) });
 }
+/* ---- ★ 12-08 信眾查詢紀錄（寺方本人 19:2x「要，開始做」；後台 模組_信眾查詢紀錄.gs） ----
+   查到、畫面顯示之後送一行 q1|鍵值|tk|入口|裝置 到同一張自助報到表單：no-cors、keepalive、不等回應、失敗不理（使用者完全無感）。
+   不送電話、姓名。同一筆報名、同一個入口 1 分鐘內只送一次（gm_qlog）。 */
+var QL_KEY = 'gm_qlog', QL_MS = 60000;
+function qDev(){ var n = W.navigator || {}, u = String(n.userAgent || ''), tp = n.maxTouchPoints || 0;
+  if (/iPad/.test(u) || (/Macintosh/.test(u) && tp > 1)) return 't';
+  if (/iPhone|iPod/.test(u)) return 'pi';
+  if (/Android/.test(u)) return /Mobile/.test(u) ? 'pa' : 't';
+  if (/Windows NT|Macintosh|X11|CrOS/.test(u)) return 'd';
+  return 'o'; }
+function qLog(recs, s){
+  try {
+    if (!CFG || !CFG.form || !CFG.entry || !Array.isArray(recs)) return 0;
+    var src = (s === 'q' || s === 'm') ? s : 'p', now = Date.now(), seen = lsGet(QL_KEY, {}) || {}, dv = qDev(), n = 0, k;
+    for (k in seen) if (!(now - seen[k] < QL_MS)) delete seen[k];
+    recs.forEach(function(r){
+      if (!r || !r.k || !r.tk) return;
+      var id = r.k + '|' + src; if (seen[id]) return; seen[id] = now; n++;
+      var body = new URLSearchParams(); body.set(CFG.entry, ['q1', r.k, r.tk, src, dv].join('|'));
+      try { var pr = fetch(CFG.form, { method:'POST', mode:'no-cors', body:body, keepalive:true }); if (pr && pr.catch) pr.catch(function(){}); } catch (e){}
+    });
+    lsSet(QL_KEY, seen);
+    return n;
+  } catch (e){ return 0; }
+}
 var INFLIGHT = {};   // 正在送的 op（記憶體裡）：重送迴圈不要在第一次還沒送完時又送一次（會多一筆一模一樣的表單回覆）
 async function trySend(it){
   if (INFLIGHT[it.op]) return; INFLIGHT[it.op] = 1;
@@ -429,24 +454,26 @@ C.kick = function(){ var g = ACTIVE_GEN; fbRead(g).then(function(){ if (g === AC
 var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DCD3C2;--ck-acc:#7A5A2E;--ck-y:#FFF3C9;--ck-yi:#6B4E00;--ck-g:#E2F0E3;--ck-gi:#1E5A2C;--ck-gb:#5E9C69;--ck-r:#F8E3E0;--ck-ri:#8A2E22;--ck-btn:#4A4036;--ck-btni:#FBF8F1}' +
   '@media (prefers-color-scheme:dark){.ck2{--ck-bg:#1F1D1A;--ck-ink:#ECE6DA;--ck-mute:#B4AB9C;--ck-line:#3E3A33;--ck-acc:#D7B98A;--ck-y:#3A3112;--ck-yi:#F2DB8E;--ck-g:#16301C;--ck-gi:#A8DDB3;--ck-gb:#4F8A5B;--ck-r:#3A1E1A;--ck-ri:#F3B4AA;--ck-btn:#D8CDB8;--ck-btni:#1F1D1A}}' +
   '.ck2card{margin:12px 0 0;padding:16px;border-radius:12px;background:var(--ck-bg);color:var(--ck-ink);border:1px solid var(--ck-line);font-size:17px;line-height:1.6;text-align:left}' +
-  '.ck2card small{display:block;color:var(--ck-mute);font-size:15px}.ck2nm{font-size:22px;font-weight:700;margin:0 0 6px}' +
+  '.ck2card small{display:block;color:var(--ck-mute);font-size:16px}.ck2nm{font-size:22px;font-weight:700;margin:0 0 6px}' +
   '.ck2r{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--ck-line)}.ck2r span{color:var(--ck-mute);flex:0 0 auto;white-space:nowrap}.ck2r b{font-weight:600;text-align:right}' +
   '.ck2tt{text-align:center;color:var(--ck-acc);font-weight:700;letter-spacing:.08em;line-height:1.6;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--ck-line)}.ck2tt span{display:inline-block;white-space:nowrap}' +
   '.ck2r.long{display:block}.ck2r.long b{display:block;text-align:left;margin-top:4px;line-height:1.6}' +
-  '.ck2cxoff{opacity:.45;cursor:not-allowed}.ck2cxdl{margin:6px 0 0;text-align:center;font-size:16px;font-weight:700;color:var(--ck-ri)}' +
+  '.ck2cxoff{opacity:.45;cursor:not-allowed}.ck2cxdl,.ck2 p.ck2cxdl{margin:6px 0 0;text-align:center;font-size:16px;font-weight:700;color:var(--ck-ri)}' +
   '.ck2cx{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;padding:6px 10px;text-align:center;border-radius:12px;border:1px solid var(--ck-ri);color:var(--ck-ri);font-size:17px;text-decoration:none}' +
   '.ck2 .ck2multi{margin:10px 0 0;background:var(--ck-bg);color:var(--ck-ink);border:1px solid var(--ck-line);font-weight:700}' +
   '.ck2sec{margin-top:12px;padding-top:12px;border-top:2px solid var(--ck-line)}.ck2stg{font-weight:700;font-size:18px;margin-bottom:6px;color:var(--ck-acc)}' +
   '.ck2p{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 4px;border-bottom:1px solid var(--ck-line);cursor:pointer}' +
-  '.ck2p input{width:30px;height:30px;flex:0 0 30px;margin:7px;accent-color:var(--ck-btn)}.ck2p .ck2w{flex:1 1 auto}.ck2p .ck2w em{font-style:normal;color:var(--ck-mute);font-size:15px;margin-right:6px}' +
-  '.ck2p .ck2s{display:block;font-size:15px;line-height:1.5}.ck2p.done .ck2s{color:var(--ck-gi);font-weight:700}.ck2p.pend .ck2s{color:var(--ck-yi)}.ck2p.na{color:var(--ck-mute);cursor:default}' +
+  '.ck2p input{width:30px;height:30px;flex:0 0 30px;margin:7px;accent-color:var(--ck-btn)}.ck2p .ck2w{flex:1 1 auto}.ck2p .ck2w em{font-style:normal;color:var(--ck-mute);font-size:16px;margin-right:6px}' +
+  '.ck2p .ck2s{display:block;font-size:16px;line-height:1.5}.ck2p.done .ck2s{color:var(--ck-gi);font-weight:700}.ck2p.pend .ck2s{color:var(--ck-yi)}.ck2p.na{color:var(--ck-mute);cursor:default}' +
   '.ck2p.done,.ck2p.pend{cursor:default}.ck2lock{width:44px;flex:0 0 44px;text-align:center;font-size:22px}' +
   '.ck2sum{margin:12px 0 8px;padding:10px 12px;border-radius:10px;background:transparent;border:1px solid var(--ck-line);font-weight:600}' +
   '.ck2go{display:block;width:100%;min-height:60px;margin:0;border:0;border-radius:12px;background:var(--ck-btn);color:var(--ck-btni);font-size:20px;font-weight:700;cursor:pointer}' +
   '.ck2go.ck2pre{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 12px;background:transparent;color:var(--ck-btn);border:2px dashed var(--ck-btn);line-height:1.35}.ck2go.ck2pre .l1{font-size:20px}.ck2go.ck2pre .l2{font-size:16px;font-weight:600;color:var(--ck-mute)}.ck2go.ck2end{border-style:solid;border-color:var(--ck-line);color:var(--ck-mute)}' +
   '.ck2bar .ck2sum.ck2tap{background:var(--ck-y);color:var(--ck-yi);border-radius:8px;font-weight:600}' +
   '.ck2go:disabled{opacity:.4;cursor:not-allowed}.ck2alt{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:var(--ck-acc);font-size:16px;text-decoration:underline;background:none;border:0;padding:0 2px;cursor:pointer}' +
-  '.ck2 p.ck2fine{margin:10px 0 0;color:var(--ck-mute);font-size:15px;line-height:1.6}' +   /* 首頁 .gmine p 會蓋顏色，這裡要比它具體 */
+  '.ck2jump{display:block;width:100%;min-height:48px;margin:10px 0 4px;padding:10px 14px;border-radius:12px;border:2px solid var(--ck-btn);background:var(--ck-bg,#fffdf8);color:var(--ck-btn);font-size:18px;font-weight:700;cursor:pointer}' +
+  '.ck2fine2{margin:6px 0 0;color:var(--ck-mute);font-size:16px}.ck2nw{white-space:nowrap}.ck2bar[hidden],.ck2b[hidden]{display:none!important}' +
+  '.ck2 p.ck2fine{margin:10px 0 0;color:var(--ck-mute);font-size:16px;line-height:1.6}' +   /* 首頁 .gmine p 會蓋顏色，這裡要比它具體 */
   '.ck2b{margin:0 0 10px;padding:12px 14px;border-radius:10px;font-size:17px;line-height:1.6}.ck2b b{display:block;font-size:19px}' +
   '.ck2b.y{background:var(--ck-y);color:var(--ck-yi)}.ck2b.g{background:var(--ck-g);color:var(--ck-gi);border:2px solid var(--ck-gb)}.ck2b.r{background:var(--ck-r);color:var(--ck-ri)}.ck2b.n{border:1px solid var(--ck-line);color:var(--ck-mute)}' +
   '.ck2tools{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--ck-bg);color:var(--ck-ink);border:1px solid var(--ck-line);font-size:16px}' +
@@ -454,24 +481,24 @@ var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DC
   '.ck2btn2{min-height:44px;padding:0 14px;margin:6px 8px 0 0;border-radius:10px;border:1px solid var(--ck-line);background:transparent;color:var(--ck-ink);font-size:16px;cursor:pointer}' +
   /* ★ 11-16 摘要確認頁、試按 */
   '.ck2cf{margin-top:4px;padding:14px;border-radius:12px;border:2px solid var(--ck-acc)}.ck2cft{font-size:19px;font-weight:700;margin:0 0 8px}' +
-  '.ck2cfl{padding:8px 0;border-bottom:1px dashed var(--ck-line)}.ck2cfl span{display:block;color:var(--ck-mute);font-size:15px}.ck2cfl b{font-size:19px;font-weight:700;word-break:break-all}.ck2cfl.miss b{font-weight:600;color:var(--ck-ri)}' +
+  '.ck2cfl{padding:8px 0;border-bottom:1px dashed var(--ck-line)}.ck2cfl span{display:block;color:var(--ck-mute);font-size:16px}.ck2cfl b{font-size:19px;font-weight:700;word-break:break-all}.ck2cfl.miss b{font-weight:600;color:var(--ck-ri)}' +
   '.ck2cfb{display:flex;flex-direction:column;gap:10px;margin-top:14px}.ck2back{display:block;width:100%;min-height:52px;border-radius:12px;border:1px solid var(--ck-line);background:transparent;color:var(--ck-ink);font-size:18px;cursor:pointer}' +
   '.ck2b.t{background:transparent;border:2px dashed var(--ck-acc);color:var(--ck-ink)}.ck2b.t b{color:var(--ck-acc)}' +
   '.ck2try{display:block;width:100%;min-height:52px;margin-top:4px;border-radius:12px;border:2px dashed var(--ck-acc);background:transparent;color:var(--ck-acc);font-size:18px;font-weight:700;cursor:pointer}' +
   /* ★ 11-18 回報系統二層：本人勾 */
   '.ck2brp .ck2sel{display:block;width:100%;min-height:48px;font-size:17px;padding:6px 10px;margin:4px 0 8px;border-radius:10px;border:1px solid var(--ck-line);background:var(--ck-bg);color:var(--ck-ink)}' +
-  '.ck2brp .ck2lb{display:block;color:var(--ck-mute);font-size:15px}' +
+  '.ck2brp .ck2lb{display:block;color:var(--ck-mute);font-size:16px}' +
   '.ck2bgo{display:block;width:100%;min-height:52px;margin:6px 0 0;border-radius:12px;border:1.5px solid var(--ck-acc);background:transparent;color:var(--ck-acc);font-size:17px;font-weight:600;padding:6px 10px;cursor:pointer}.ck2bgo:disabled{opacity:.4;cursor:not-allowed}' +
   '.ck2bgo.ck2bgo1{min-height:60px;border:0;background:var(--ck-btn);color:var(--ck-btni);font-size:20px;font-weight:700}.ck2bgo.ck2bgo1:disabled{opacity:.4}' +   /* ★ 12-07 Q46 去程火車深色大鈕 */
   '.ck2bar.ck2bar2{position:static;margin:12px 0 0;padding:0;border-top:0;box-shadow:none;background:transparent}.ck2go.ck2go2{background:transparent;color:var(--ck-btn);border:2px solid var(--ck-btn)}.ck2go.ck2go2:disabled{opacity:.4}' +   /* ★ 12-07 Q46 入住報到第二顆 */
   /* ★ 12-01 點自己的名字 */
   '.ck2who{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-height:64px;margin:10px 0 0;padding:8px 16px;border-radius:12px;border:2px solid var(--ck-acc);background:transparent;color:var(--ck-ink);font-size:21px;font-weight:700;text-align:left;cursor:pointer}' +
-  '.ck2who small{font-size:15px;font-weight:400;color:var(--ck-mute);margin-top:2px}.ck2who:active{background:var(--ck-y)}' +
+  '.ck2who small{font-size:16px;font-weight:400;color:var(--ck-mute);margin-top:2px}.ck2who:active{background:var(--ck-y)}' +
   '.ck2 .ck2swap{margin:12px 0 0;background:var(--ck-bg)}.ck2card small.ck2role{margin:-4px 0 8px}' +
   /* ★ 12-02 UI/UX（寺方本人核准）：①摘要＋大鈕黏在螢幕底部（家人多也不會捲出畫面；含 iPhone 底部安全區）②目前在第幾步＋回上一步 */
   '.ck2bar{position:-webkit-sticky;position:sticky;bottom:0;z-index:5;margin:12px -16px 0;padding:8px 16px 10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:var(--ck-bg);border-top:1px solid var(--ck-line);box-shadow:0 -8px 14px -10px rgba(0,0,0,.35)}' +
   '.ck2bar .ck2sum{margin:0 0 8px;padding:6px 10px;font-size:16px;line-height:1.5}.ck2p{scroll-margin-bottom:150px}' +
-  '.ck2where{display:block;margin:12px 0 0;color:var(--by-sky,#B6CDF0);font-size:15px;line-height:1.5}.ck2where b{color:var(--by-gold-bright,#F0CE8C);font-weight:700;margin:0 2px 0 6px}' +
+  '.ck2where{display:block;margin:12px 0 0;color:var(--by-sky,#B6CDF0);font-size:16px;line-height:1.5}.ck2where b{color:var(--by-gold-bright,#F0CE8C);font-weight:700;margin:0 2px 0 6px}' +
   '.ck2 .ck2where + .ck2back{margin-top:6px}' +
   /* ★ 12-02 紙本小卡全部格：上段（身份…鏟土梯次）、下段（各段交通）；字 ≥17px、每格可換行 */
   '.ck2h{margin:14px 0 2px;padding-top:10px;border-top:2px solid var(--ck-line);font-size:17px;font-weight:700;color:var(--ck-acc);letter-spacing:.04em}' +
@@ -493,7 +520,15 @@ function cxHTML(r){
   return (r.cx && /^https:\/\/script\.google\.com\//.test(r.cx)) ? '<a class="ck2cx" href="' + K.esc(r.cx) + '" target="_blank" rel="noopener nofollow">不能來了？取消報名（也可以只取消幾位同行者）</a><p class="ck2cxdl">' + K.esc(CX_TXT) + ' 截止</p>' : ''; }
 function tfOf(cd){ return (!CFG || cd.trial || cd.rec.vo || (CFG && CFG.open === false)) ? null : K.trainFirst(cd.rec, CFG.stg, CFG.brp, CFG.brpw, C.now(), bItems()); }
 /* ★ 12-07 Q46：12/25 11:00～16:50 搭去程火車的人：火車那一塊放在入住報到上面（深色大鈕），入住報到放第二顆（淺色、不黏底）；16:50 起照舊 */
-function cardHTML(cd, ci){ var tf = tfOf(cd); cd.tf = tf; var m = cardMain(cd, ci, tf ? brpHTML(cd, ci, tf) : ''); return m.slice(0, m.length - 6) + (tf ? '' : brpHTML(cd, ci)) + cxHTML(cd.rec) + '</div>'; }
+function cardHTML(cd, ci){ var tf = tfOf(cd); cd.tf = tf; var m = cardMain(cd, ci, tf ? brpHTML(cd, ci, tf) : ''); return jumpIn(m.slice(0, m.length - 6), cd, ci, tf) + (tf ? '' : brpHTML(cd, ci)) + cxHTML(cd.rec) + '</div>'; }
+/* ★ 12-08 寺方「全部照建議」第 4 項：點名字後第一屏只有小卡，報到鈕在很下面 → 卡片頂端加「跳到報到」（現在有東西可以按才出） */
+function jumpIn(m, cd, ci, tf){
+  var t = '', l = '';
+  if (tf && tf.lead){ t = 'ck2brp' + ci; l = '去程火車上車報到'; }
+  /* ★ 12-08 驗證：全部已到（只剩「重新報到」）或「現在不用再按」時沒東西可按，不出 */
+  else if ((m.indexOf('data-a="go"') >= 0 || m.indexOf('data-a="ok"') >= 0) && !/data-st="unhint">/.test(m)){ t = 'ck2s' + ci; l = K.act(CFG.stg, cd.code) || '報到'; }
+  return m.replace('<!--ck2jump-->', t ? '<button type="button" class="ck2jump" data-a="jump" data-t="' + t + '">↓ 跳到報到（' + K.esc(l) + '）</button>' : '');
+}
 function bLabel(c){ var x = (CFG.brp || []).filter(function(y){ return y.c === c; })[0]; return x || { c:c, l:c }; }
 function brpHTML(cd, ci, tf){
   var list = K.brpList(CFG && CFG.brp);
@@ -528,7 +563,7 @@ function brpHTML(cd, ci, tf){
     cd.bcf = '';
   }
   if (q.length) h += '<div class="ck2b r" data-st="bq"><b>網路不通，這支手機已經記下來</b>連上網會自動送出，不用再按。</div>';
-  else if (on.length) h += '<div class="ck2b y" data-st="bs"><b>✓ 已送出：' + K.esc(nm(on.map(function(p){ return p.i; }))) + ' ' + act + '</b>（' + K.esc(mine[on[on.length - 1].i].hm) + '）小組長那邊 1～2 分鐘內會看到，跟他勾的自動比對。</div>';
+  else if (on.length) h += '<div class="ck2b y" data-st="bs"><b>✓ 已送出：' + K.esc(act) + '</b><br>' + on.map(function(p){ return '<span class="ck2nw">' + K.esc(nm([p.i]) + ' ' + mine[p.i].hm) + '</span>'; }).join('、') + '<br>小組長那邊 1～2 分鐘內會看到，跟他勾的自動比對。</div>';   // ★ 12-08 第 28 項：逐人列各自的時間
   (r.ps || []).forEach(function(p){
     var m = mine[p.i], id = 'ck2b_' + ci + '_' + p.i, W = '<span class="ck2w"><em>' + K.role(p) + '</em>' + K.esc(K.who(p));
     if (m && m.m === 'u') h += '<div class="ck2p done" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">✓</span>' + W + '<span class="ck2s">✓ ' + act + '（' + K.esc(m.hm) + ' 這支手機勾的）</span></span></div>';
@@ -566,7 +601,7 @@ function bSend(ci){
 }
 function cardMain(cd, ci, pre){
   var r = cd.rec, L = items(), h = '<div class="ck2card" id="ck2c' + ci + '">' + (CARDS.length > 1 ? '<small>第 ' + (ci + 1) + ' 筆（共 ' + CARDS.length + ' 筆）</small>' : '') +
-    ttHTML(r) + focusHead(r), fi = (FOCUS && FOCUS.k === r.k) ? FOCUS.i : null, rows = [['所屬分院', r.br], ['同行者', K.mates(r, fi)]], card = ('rm' in r) && !(CFG && CFG.open === false);   // ★ 12-01 小卡還沒公告（v.json open:false）＝就算資料帶了房號也不畫
+    ttHTML(r) + focusHead(r) + '<!--ck2jump-->', fi = (FOCUS && FOCUS.k === r.k) ? FOCUS.i : null, rows = [['所屬分院', r.br], ['同行者', K.mates(r, fi)]], card = ('rm' in r) && !(CFG && CFG.open === false);   // ★ 12-01 小卡還沒公告（v.json open:false）＝就算資料帶了房號也不畫
   var pc = !(CFG && CFG.open === false) ? K.cardOf(r, fi == null ? 0 : fi) : null;   // ★ 12-02 紙本小卡全部格（點的那一位自己那一張）
   var rowH = function(x){ return '<div class="ck2r' + (x[2] === 2 ? ' seg' : x[2] || /\n/.test(String(x[1] || '')) ? ' long' : '') + '"><span>' + x[0] + '</span><b>' + K.esc(x[1] || '—').replace(/\n/g, '<br>') + '</b></div>'; };
   if (pc){
@@ -589,7 +624,7 @@ function cardMain(cd, ci, pre){
   if (c !== cd.code){ cd.checked = c ? defOf(cd, c, L) : []; cd.touched = false; cd.cf = false; cd.redo = false; cd.rcf = false; }   // 時間窗換了（例如過了午夜）：重算預設
   cd.code = c;
   if (pre) h += pre;   // ★ 12-07 Q46：火車那一塊放在入住報到上面
-  h += '<div class="ck2sec ck2sep"></div>';   // ★ 12-02 報到這一段不再包一層：黏底的 .ck2bar 的容器要是整張卡（只包報到段的話，停在卡片頂時大鈕會被卡在這一段的頂端、露不出來）
+  h += '<div class="ck2sec ck2sep" id="ck2s' + ci + '"></div>';   // ★ 12-02 報到這一段不再包一層：黏底的 .ck2bar 的容器要是整張卡（只包報到段的話，停在卡片頂時大鈕會被卡在這一段的頂端、露不出來）
   if (!c){
     /* ★ 12-05 寺方本人「輸入自己的號碼後，進入後即可有一個按鈕是報到」：沒開放／已結束也一定看得到報到大鈕。
        還沒開放＝「未開放」樣式，按了只在按鈕上方講一句人話、不送任何東西；已結束＝寫「報到時間已結束，請洽櫃台」；
@@ -660,7 +695,8 @@ function cardMain(cd, ci, pre){
   if (stale.length) h += '<div class="ck2b y" data-st="stale"><b>送出超過 5 分鐘，工作人員那邊還沒看到</b>' + K.esc(nm([].concat.apply([], stale.map(function(it){ return it.ids; })))) + '（' + K.esc(stale[stale.length - 1].hm) + ' 送出）<br>請到櫃台出示這個畫面，工作人員會幫您確認，不用再按一次。</div>';
   var gotNow = K.pst(cd.live && cd.live.pst ? cd.live.pst[c] : ''), okIds = [].concat.apply([], ok.map(function(it){ return it.ids; }));
   var okIn = okIds.filter(function(i){ return gotNow[i]; }), okChk = okIds.filter(function(i){ return !gotNow[i]; });
-  if (okIn.length) h += '<div class="ck2b g" data-st="c"><b>已報到 ✓（工作人員看得到了）</b>' + K.esc(nm(okIn)) + '　' + K.esc(lab) + '　' + K.esc(ok[ok.length - 1].hm) + '<br>領房卡、小卡時請出示這個畫面。</div>';
+  var nmT = function(ids){ return ids.map(function(i){ var p = (r.ps || []).filter(function(x){ return x.i === i; })[0], st0 = p ? K.state(r, p, c, cd.live, L) : null; return (p ? K.short(p) : '第 ' + (i + 1) + ' 位') + (st0 && st0.hm ? ' ' + st0.hm : ''); }).join('、'); };   // ★ 12-08 第 28 項
+  if (okIn.length) h += '<div class="ck2b g" data-st="c"><b>已報到 ✓（工作人員看得到了）</b><br>' + K.esc(lab) + '：' + nmT(okIn).split('、').map(function(x){ return '<span class="ck2nw">' + K.esc(x) + '</span>'; }).join('、') + '<br>領房卡、小卡時請出示這個畫面。</div>';
   if (cd.err) h += '<div class="ck2b r" data-st="err" role="alert"><b>' + K.esc(cd.err) + '</b>請到櫃台，工作人員會幫您報到。</div>';   // ★ 12-02 講人話；技術細節只寫 console
   var rmS = reNow.filter(function(it){ return it.rm.length; });
   if (rmS.length){ var rl = rmS[rmS.length - 1];
@@ -681,7 +717,8 @@ function cardMain(cd, ci, pre){
   if (dueN){
     var n = cd.checked.filter(function(i){ return (r.ps || []).some(function(p){ return p.i === i && K.state(r, p, c, cd.live, L).k === 'due'; }); }).length;
     /* ★ 12-02 摘要＋大鈕包在 .ck2bar：黏在螢幕底部（position:sticky），一家人多、名單很長也看得到按鈕 */
-    h += '<div class="ck2bar' + (sec ? ' ck2bar2' : '') + '" id="ck2bar' + ci + '"><div class="ck2sum" id="ck2sum' + ci + '" aria-live="polite">' + K.esc(K.summary(r, c, cd.checked, cd.live, L)) + '</div>' +
+    var unH = unHint(cd, ci, c, L, rmS);
+    h += unH + '<div class="ck2bar' + (sec ? ' ck2bar2' : '') + '" id="ck2bar' + ci + '"' + (unH && !n ? ' hidden' : '') + '><div class="ck2sum" id="ck2sum' + ci + '" aria-live="polite">' + K.esc(K.summary(r, c, cd.checked, cd.live, L)) + '</div>' +
       '<button type="button" class="ck2go' + (sec ? ' ck2go2' : '') + '" id="ck2go' + ci + '" data-a="go" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + (trial ? '測試・' : '') + K.esc(K.act(CFG.stg, c)) + '（' + n + ' 位）</button></div>';
   } else if (!ok.length && !sent.length && !q.length) h += '<div class="ck2b n">這一段大家都已經報到了。</div>';
   if (!trial) pk.alts.concat(pk.cur).filter(function(x){ return x && x !== c; }).forEach(function(x){ h += '<button type="button" class="ck2alt" data-a="alt" data-c="' + ci + '" data-code="' + x + '">不是這個？改成' + K.esc(K.act(CFG.stg, x)) + '</button>'; });
@@ -691,6 +728,14 @@ function cardMain(cd, ci, pre){
     h += '<button type="button" class="ck2back" id="ck2redo' + ci + '" data-a="redo" data-c="' + ci + '">重新報到（按錯了要改）</button>';
   return h + '</div>';
 }
+/* ★ 12-08 寺方「全部照建議」第 27 項：重新報到把家人取消後，下面出現灰色「入住報到（0 位）」＋「未到：1 位」，長輩以為還要再按 →
+   這時（一個都沒勾、要報的都是剛剛取消的人）改成一句說明；勾了人（refresh）才把大鈕叫出來 */
+function unIds(cd, c, L, rmS){ var r = cd.rec, rm = [].concat.apply([], (rmS || []).map(function(it){ return it.rm || []; }));
+  var due = (r.ps || []).filter(function(p){ return K.state(r, p, c, cd.live, L).k === 'due'; });
+  /* ★ 12-08 驗證：取消了一位、另一位本來就還沒到 → 也是「現在不用再按」（大鈕本來就只在有勾人時出現） */
+  return due.length && due.some(function(p){ var s = K.state(r, p, c, cd.live, L); return s.un || rm.indexOf(p.i) >= 0; }) ? due : null; }
+function unHint(cd, ci, c, L, rmS){ var u = unIds(cd, c, L, rmS); cd.unRm = rmS || []; if (!u) return '';
+  return '<div class="ck2b n" id="ck2unh' + ci + '" data-st="unhint"' + (dueIds(cd, L).length ? ' hidden' : '') + '><b>現在不用再按</b>' + K.esc(u.map(K.short).join('、')) + '到了，再勾選名字、按「' + K.esc(K.act(CFG.stg, c)) + '」就好。</div>'; }
 function sec0(pre, cd){ return !!(pre && cd.tf && cd.tf.lead); }
 /* ★ 寺方本人 12-08 16:5x 重新報到：這一段（時間窗開著）裡，本人自己報的／這支手機送的人可以重勾；工作人員確認過的鎖住。
    一開始勾＝現在算報到的人；改好按「重新報到」→ 確認頁（這次報到／取消之前的報到）→ 確定送出。以最新一次為準，舊的紀錄後台留著但不採用。 */
@@ -769,14 +814,14 @@ function render(){
   var box = $('gmlist'); if (!box) return;
   css();
   C.step(FOCUS ? 3 : 2);
-  if (!FOCUS){ box.innerHTML = '<div class="ck2">' + whereHTML(2) + RE_BTN + pickHTML() + '<div class="ck2tools"><button type="button" class="ck2btn2" data-a="bye">查完了，清除畫面</button></div></div>'; return; }
+  if (!FOCUS){ var me0 = lsGet(ME_KEY, null); box.innerHTML = '<div class="ck2">' + whereHTML(2) + RE_BTN + pickHTML() + '<div class="ck2tools"><button type="button" class="ck2btn2" data-a="bye">查完了，清除畫面</button>' + (me0 && SRC && me0.p === SRC.p ? '<div class="ck2fine2">按「清除畫面」也會一併忘記這支手機。</div>' : '') + '</div></div>'; return; }
   var many = K.people(ALL).length > 1;
   var h = '<div class="ck2">' + whereHTML(3) + (many ? '<button type="button" class="ck2back ck2swap" id="ck2swap" data-a="who">‹ 回名單（換一位看）</button>' : RE_BTN) + CARDS.map(cardHTML).join('');
   var me = lsGet(ME_KEY, null);
   h += '<div class="ck2tools">';
   if (me && SRC && me.p === SRC.p) h += '<div>這支手機記住了您的報名，下次打開這一頁就直接看到。</div><button type="button" class="ck2btn2" data-a="forget">忘記這支手機</button>';
   else if (SRC) h += '<label class="ck2me"><input type="checkbox" data-a="me">記住我（這支手機下次打開就直接看到；共用手機請不要勾）</label>';
-  h += '<button type="button" class="ck2btn2" data-a="bye">查完了，清除畫面</button></div></div>';
+  h += '<button type="button" class="ck2btn2" data-a="bye">查完了，清除畫面</button>' + (me && SRC && me.p === SRC.p ? '<div class="ck2fine2">按「清除畫面」也會一併忘記這支手機。</div>' : '') + '</div></div>';
   box.innerHTML = h;
 }
 /* 只更新摘要與按鈕（勾選時不整張重畫，手指下的東西不會跳） */
@@ -785,6 +830,7 @@ function refresh(ci){
   var n = cd.checked.filter(function(i){ return (r.ps || []).some(function(p){ return p.i === i && K.state(r, p, c, cd.live, L).k === 'due'; }); }).length;
   if (s) s.textContent = K.summary(r, c, cd.checked, cd.live, L);
   if (b){ b.textContent = K.act(CFG.stg, c) + '（' + n + ' 位）'; b.disabled = !n; }
+  var uh = $('ck2unh' + ci), bar = $('ck2bar' + ci); if (uh && bar){ uh.hidden = !!n; bar.hidden = !n; }   // ★ 第 27 項：勾了人才出大鈕
 }
 function rnd(){ var a = new Uint8Array(10); crypto.getRandomValues(a); return a; }
 function dueIds(cd, L){ var r = cd.rec, c = cd.code;
@@ -894,7 +940,8 @@ function onClick(e){
   else if (a === 'forget'){ e.preventDefault(); lsSet(ME_KEY, null);
     var ks = CARDS.map(function(x){ return x.rec.k; }); dropItems(function(it){ return ks.indexOf(it.k) >= 0 && it.s !== 'q'; });
     var bq = lsGet(BQ_KEY, {}), bk; for (bk in bq) if (bq[bk] && ks.indexOf(bq[bk].k) >= 0 && bq[bk].s !== 'q') delete bq[bk]; lsSet(BQ_KEY, bq); render(); }
-  else if (a === 'bye'){ e.preventDefault(); C.stop(); var box = $('gmlist'); if (box) box.innerHTML = ''; C.step(1); }
+  else if (a === 'jump'){ e.preventDefault(); goTo($(t.getAttribute('data-t'))); }
+  else if (a === 'bye'){ e.preventDefault(); lsSet(ME_KEY, null); /* ★ 12-08 寺方「全部照建議」第 2 項：查完清除畫面＝一併忘記這支手機（借別人手機查完，下一個人打開看不到） */ C.stop(); var box = $('gmlist'); if (box) box.innerHTML = ''; C.step(1); }
   else if (a === 're'){ e.preventDefault(); C.stop(); var bx = $('gmlist'), q = $('gmp'); if (bx) bx.innerHTML = ''; C.step(1);   // ★ 12-02 回上一步：回到「① 輸入電話」
     goTo($('gmsteps') || $('gmine')); if (q) try { q.focus({ preventScroll:true }); } catch (x){ try { q.focus(); } catch (y){} } }
 }
@@ -927,6 +974,7 @@ C.take = async function(list, src){
   CARDS.forEach(function(cd){ var pk = K.pick(cd.rec, CFG.stg, C.now()); cd.code = pk.cur; cd.checked = cd.code ? defOf(cd, cd.code, items()) : []; });
   var out = $('gmout'); if (out) out.innerHTML = '';
   render();
+  qLog(CARDS.map(function(cd){ return cd.rec; }), SRC ? SRC.s : 'p');   // ★ 12-08 信眾查詢紀錄：畫面畫好才送、不等回應
   goTo($('gmlist'));   // ★ 12-02 查到之後捲到「請點您自己的名字」或卡片（扣掉頂端導覽列），不是捲回說明文字
   var gen = ACTIVE_GEN;
   fbRead(gen).then(function(){
