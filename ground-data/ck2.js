@@ -498,7 +498,7 @@ var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DC
   '.ck2brp .ck2lb{display:block;color:var(--ck-mute);font-size:16px}' +
   '.ck2bgo{display:block;width:100%;min-height:52px;margin:6px 0 0;border-radius:12px;border:1.5px solid var(--ck-acc);background:transparent;color:var(--ck-acc);font-size:17px;font-weight:600;padding:6px 10px;cursor:pointer}.ck2bgo:disabled{opacity:.4;cursor:not-allowed}' +
   '.ck2bgo.ck2bgo1{min-height:60px;border:0;background:var(--ck-btn);color:var(--ck-btni);font-size:20px;font-weight:700}.ck2bgo.ck2bgo1:disabled{opacity:.4}' +   /* ★ 12-07 Q46 去程火車深色大鈕 */
-  '.ck2bar.ck2bar2{position:static;margin:12px 0 0;padding:0;border-top:0;box-shadow:none;background:transparent}.ck2go.ck2go2{background:transparent;color:var(--ck-btn);border:2px solid var(--ck-btn)}.ck2go.ck2go2:disabled{opacity:.4}' +   /* ★ 12-07 Q46 入住報到第二顆 */
+  '.ck2bar.ck2bar2{position:static;margin:12px 0 0;padding:0;border-top:0;box-shadow:none;background:transparent}.ck2go.ck2go2{background:transparent;color:var(--ck-btn);border:2px solid var(--ck-btn)}.ck2go.ck2go2:disabled{opacity:.4}.ck2go.ck2two{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 12px;line-height:1.3}.ck2go .ck2g2{font-size:16px;font-weight:600;opacity:.9}' +   /* ★ 12-07 Q46 入住報到第二顆 */
   /* ★ 12-01 點自己的名字 */
   '.ck2who{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-height:64px;margin:10px 0 0;padding:8px 16px;border-radius:12px;border:2px solid var(--ck-acc);background:transparent;color:var(--ck-ink);font-size:21px;font-weight:700;text-align:left;cursor:pointer}' +
   '.ck2who small{font-size:16px;font-weight:400;color:var(--ck-mute);margin-top:2px}.ck2who:active{background:var(--ck-y)}' +
@@ -730,7 +730,7 @@ function cardMain(cd, ci, pre){
     /* ★ 12-02 摘要＋大鈕包在 .ck2bar：黏在螢幕底部（position:sticky），一家人多、名單很長也看得到按鈕 */
     var unH = unHint(cd, ci, c, L, rmS);
     h += unH + '<div class="ck2bar' + (sec ? ' ck2bar2' : '') + '" id="ck2bar' + ci + '"' + (unH && !n ? ' hidden' : '') + '><div class="ck2sum" id="ck2sum' + ci + '" aria-live="polite">' + K.esc(K.summary(r, c, cd.checked, cd.live, L)) + '</div>' +
-      '<button type="button" class="ck2go' + (sec ? ' ck2go2' : '') + '" id="ck2go' + ci + '" data-a="go" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + (n && trial ? '測試・' : '') + K.esc(K.goTxt(K.act(CFG.stg, c), n)) + '</button></div>';
+      '<button type="button" class="ck2go' + (sec ? ' ck2go2' : '') + (tfOn(pre, cd) ? ' ck2two' : '') + '" id="ck2go' + ci + '" data-a="go" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + (tfOn(pre, cd) ? '<span class="ck2g2">② 到了飯店再按</span><span class="ck2gl">' : '') + (n && trial ? '測試・' : '') + K.esc(K.goTxt(K.act(CFG.stg, c), n)) + (tfOn(pre, cd) ? '</span>' : '') + '</button></div>';   // ★ 12-09 寺方選提案 A「鈕上加印「② 到了飯店再按」」：火車區在畫面上＝底部鈕第一行小字；只改字
   } else if (!ok.length && !sent.length && !q.length) h += '<div class="ck2b n">這一段大家都已經報到了。</div>';
   if (!trial) pk.alts.concat(pk.cur).filter(function(x){ return x && x !== c; }).forEach(function(x){ h += '<button type="button" class="ck2alt" data-a="alt" data-c="' + ci + '" data-code="' + x + '">不是這個？改成' + K.esc(K.act(CFG.stg, x)) + '</button>'; });
   /* ★ 寺方本人 12-08 16:5x「按錯了…在那一段報到沒有關閉之前都可以重新報到，系統只讀最新的」 */
@@ -842,7 +842,7 @@ function refresh(ci){
   var cd = CARDS[ci], r = cd.rec, c = cd.code, L = items(), s = $('ck2sum' + ci), b = $('ck2go' + ci);
   var n = cd.checked.filter(function(i){ return (r.ps || []).some(function(p){ return p.i === i && K.state(r, p, c, cd.live, L).k === 'due'; }); }).length;
   if (s) s.textContent = K.summary(r, c, cd.checked, cd.live, L);
-  if (b){ b.textContent = K.goTxt(K.act(CFG.stg, c), n); b.disabled = !n; }
+  if (b){ var gl = b.querySelector('.ck2gl'); (gl || b).textContent = K.goTxt(K.act(CFG.stg, c), n); b.disabled = !n; }   // ★ 12-09 有「② 到了飯店再按」那行時只換下面那行
   var uh = $('ck2unh' + ci), bar = $('ck2bar' + ci); if (uh && bar){ uh.hidden = !!n; bar.hidden = !n; }   // ★ 第 27 項：勾了人才出大鈕
 }
 function rnd(){ var a = new Uint8Array(10); crypto.getRandomValues(a); return a; }
