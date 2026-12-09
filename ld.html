@@ -99,7 +99,7 @@ input:focus{outline:3px solid var(--accent);outline-offset:1px}
 
   <section id="form">
     <h1>小組長入口</h1>
-    <p class="lead">查自己各段帶哪一組、組員是誰、組員電話。只有寺方名單上的小組長（含兼任）查得到。</p>
+    <p class="lead">查自己各段帶哪一組、組員是誰、組員電話。只有寺方名單上的小組長查得到。</p>
     <form class="box" id="f" autocomplete="off" novalidate>
       <label for="nm">您的姓名 <small>（跟報名表上的寫法相同）</small></label>
       <input type="text" id="nm" name="ld-n" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例：王小明" required>
@@ -209,7 +209,7 @@ function cardHtml(ps){   // ps＝同一段、同一台車（kind 相同）的幾
   var info=infoOf(ps);if(info.length)h+='<ul class="ln">'+info.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
   h+='<div class="cnt">這一段您要點名 <b>'+n+'</b> 位'+(ps.length>1?'（'+ps.length+' 個組）':'')+'</div>';
   ps.forEach(function(p){
-    h+='<div class="gl">'+esc(grpLabel(p))+'<span class="gn">'+p.rows.length+' 位</span>'+(p.jr?'<span class="tag">兼任</span>':'')+'</div>';
+    h+='<div class="gl">'+esc(grpLabel(p))+'<span class="gn">'+p.rows.length+' 位</span>'+'</div>';
     if(p.note&&!/不在這|不搭|不坐|帶/.test(p.note))h+='<div class="small">'+esc(p.note)+'</div>';
     h+=rowsHtml(p.rows);
   });
