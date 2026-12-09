@@ -226,7 +226,7 @@ function render(D){
   SLOTS.forEach(function(s){var ps=by[s[0]];h+='<a href="#s-'+s[0]+'"'+(ps?'':' class="off"')+'>'+esc(lab(s,ps).replace(/（.）/,''))+'</a>'});
   h+='</div></div><h1 style="margin-top:14px">您各段帶的組</h1>'+
     '<div class="ckbox" id="ckbox"><button class="btn" type="button" id="ck1">回報我這組的出席 →</button>'+
-    '<p>按了直接進小組長回報頁，不用再輸入一次：選這一段、勾出席的組員、按最下面的大按鈕送出。12/25 上午 11:00 正式啟用；之前按的是試用，會全部清空。</p>'+
+    '<p>按了直接進小組長回報頁，不用再輸入一次：點「回報系統」，選這一段，每位選「已上車／未到／自行前往」，再按「送出回報」。12/25 上午 11:00 正式啟用；之前按的是試用，會全部清空。</p>'+
     '<div class="err" id="ckerr" role="alert" hidden></div></div>'+
     '<p class="meta">資料時間 '+esc(D.at)+'（跟點名表同一份）。依時間由早到晚；點電話可直接撥打。</p>';
   SLOTS.forEach(function(s){
@@ -259,7 +259,7 @@ async function goCheckin(){
   try{
     var r=await fetch(EXEC,{method:'POST',body:new URLSearchParams({p:'ldrnp',nm:CUR.n,ph:CUR.p,dev:devId()})});
     var j=await r.json();
-    if(j&&j.ok&&j.url&&/^https:\/\/script\.google\.com\//.test(j.url)){b.textContent='正在進入回報頁…';location.href=j.url;return}
+    if(j&&j.ok&&j.url&&/^https:\/\/script\.google\.com\//.test(j.url)){b.textContent='正在進入回報頁…';location.href=j.url+(j.url.indexOf('?')>=0?'&':'?')+'o=brp';return}   /* ★ 寺方 12-09 晚「照建議」：從這裡進去直接打開回報系統（後台認 o=brp；舊後台不認也照舊能進） */
     ckErr((j&&j.msg)||'回報頁暫時打不開，請再按一次；還是不行請洽分院窗口。');
   }catch(e){ckErr('網路好像不通，請確認有網路後再按一次。')}
   ckBusy=false;b.disabled=false;b2.disabled=false;b.textContent=t0;
