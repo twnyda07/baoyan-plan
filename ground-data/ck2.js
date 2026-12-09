@@ -612,7 +612,7 @@ function cardMain(cd, ci, pre){
   var r = cd.rec, L = items(), h = '<div class="ck2card" id="ck2c' + ci + '">' + (CARDS.length > 1 ? '<small>第 ' + (ci + 1) + ' 筆（共 ' + CARDS.length + ' 筆）</small>' : '') +
     ttHTML(r) + focusHead(r) + '<!--ck2jump-->', fi = (FOCUS && FOCUS.k === r.k) ? FOCUS.i : null, rows = [['所屬分院', r.br], ['同行者', K.mates(r, fi)]], card = ('rm' in r) && !(CFG && CFG.open === false);   // ★ 12-01 小卡還沒公告（v.json open:false）＝就算資料帶了房號也不畫
   var pc = !(CFG && CFG.open === false) ? K.cardOf(r, fi == null ? 0 : fi) : null;   // ★ 12-02 紙本小卡全部格（點的那一位自己那一張）
-  var rowH = function(x){ return '<div class="ck2r' + (x[2] === 2 ? ' seg' : x[2] || /\n/.test(String(x[1] || '')) ? ' long' : '') + '"><span>' + x[0] + '</span><b>' + K.esc(x[1] || '—').replace(/\n/g, '<br>') + '</b></div>'; };
+  var rowH = function(x){ return '<div class="ck2r' + (x[2] === 2 ? ' seg' : x[2] || /\n/.test(String(x[1] || '')) ? ' long' : '') + (x[0] === '同房安排依據' ? ' ck2rb' : '') + '"><span>' + x[0] + '</span><b>' + K.esc(x[1] || '—').replace(/\n/g, '<br>') + '</b></div>'; };
   if (pc){
     h += rows.map(rowH).join('') + pc.t.map(function(x){ return rowH([x[0], x[1], x[0] === '同房安排依據' ? 1 : 0]); }).join('');
     if (pc.b.length) h += '<div class="ck2h">交通與攜帶物品</div>' + pc.b.map(function(x){ return rowH([x[0], x[1], 2]); }).join('');
@@ -910,6 +910,8 @@ function sendRe(ci){
   trySend(it).then(function(){ if (C.active) render(); schedule(ACTIVE_GEN); });
   schedule(ACTIVE_GEN);
 }
+/* ★ 主線 12-09（產生器修正員第 3 輪）：寺方本人 12-09 08:4x Q10 原話「網站個人查詢照舊顯示，按『列印這張小卡』時不印這一格」
+   「寺方裁示改為依大會安排，在電腦查詢頁顯示，不放在印出的個人小卡」→ 畫面照舊有「同房安排依據」；複製到 #ck2prt 時拿掉那一格（.ck2rb，rowH 標的）。 */
 /* ★ 12-03 寺方本人「列印也是完整版」（主線：列印要給那張卡，不是整個首頁 29 頁）：畫面上的卡（點的那一位；沒點＝全部）複製到 body 最外層 #ck2prt，
    @media print 只印它；報到／回報／取消那幾塊與按鈕不印。按「列印這張小卡」或瀏覽器選單的列印（beforeprint）都走這一條；沒有卡＝照舊印整頁。 */
 function prtMake(){
@@ -919,7 +921,7 @@ function prtMake(){
   [].forEach.call(cs, function(c){ var x = c.cloneNode(true); x.removeAttribute('id');
     [].slice.call(x.querySelectorAll('[id]')).forEach(function(e){ e.removeAttribute('id'); });
     var sc = x.querySelector('.ck2sec'); if (sc){ while (sc.nextSibling) sc.parentNode.removeChild(sc.nextSibling); sc.parentNode.removeChild(sc); }
-    [].slice.call(x.querySelectorAll('button,a,.ck2where,.ck2cxoff,.ck2cxdl')).forEach(function(e){ if (e.parentNode) e.parentNode.removeChild(e); });
+    [].slice.call(x.querySelectorAll('button,a,.ck2where,.ck2cxoff,.ck2cxdl,.ck2rb')).forEach(function(e){ if (e.parentNode) e.parentNode.removeChild(e); });   // ★ .ck2rb＝同房安排依據（寺方本人 12-09 08:4x Q10「在電腦查詢頁顯示，不放在印出的個人小卡」）
     w.appendChild(x); });
   box.appendChild(w); D.body.classList.add('ck2prt'); return true; }
 function prtDone(){ D.body.classList.remove('ck2prt'); var b = $('ck2prt'); if (b) b.innerHTML = ''; }
