@@ -88,6 +88,14 @@ nav a.key{border:1px solid rgba(212,175,106,.5);opacity:1}
 .hero-cta:hover,.hero-cta:focus-visible{background:rgba(212,175,106,.3)}
 .hero-cta{flex-direction:column}.hero-cta .l1{font-size:14px;opacity:.85}.hero-cta .l2{font-size:17px;white-space:nowrap}
 #gmine{scroll-margin-top:72px}
+/* ★ 12-09 寺方「照建議」S1：小手機（375×667）第一屏看不到這顆大按鈕（落在 667px 以下）→ 窄螢幕把它排在「寶嚴 是歇心處 歡迎回家」正下面。
+   只改排列順序（CSS order），連結、文字、流程都不變；桌機照舊在最下面 */
+@media(max-width:600px){
+  .hero-in{display:flex;flex-direction:column;align-items:center}
+  .hero-in>*{align-self:stretch}
+  .hero-in>.eyebrow{order:1}.hero-in>h1{order:2}.hero-in>.verse{order:3}.hero-in>.hero-cta{order:4;align-self:center;margin-top:20px}
+  .hero-in>.rule{order:5;align-self:center}.hero-in>.lead{order:6}.hero-in>.stamp{order:7;align-self:center}
+}
 
 /* ===== HERO ===== */
 .hero{position:relative;min-height:88vh;display:flex;flex-direction:column;justify-content:center;
@@ -1486,7 +1494,7 @@ function render(){var st=stage(),q=pend(),open=ckOpen(),ph=open?'open':ckPhase()
   if(fi[st])h+='<div class="gmmsg ok">✓ 櫃台已完成'+st+'報到（'+esc(fi[st])+'）</div>';
   else if(si[st])h+='<div class="gmmsg ok">✓ 已收到您的'+st+'報到（'+esc(si[st])+'）<br>領小卡請到櫃台出示這個畫面。</div>';
   else if(loc&&loc.sent)h+='<div class="gmmsg ok">✓ 已收到'+st+'報到（'+esc(loc.hm)+' 送出，'+esc(String(loc.n))+' 位）<br>工作人員約 1 分鐘內會看到。領小卡請到櫃台出示這個畫面。</div>';
-  else if(loc)h+='<div class="gmmsg">訊號不好，報到已暫存在這支手機，恢復連線會自動送出；也可以把畫面給工作人員看。</div>';
+  else if(loc)h+='<div class="gmmsg">訊號不好，報到已暫存在這支手機，恢復連線會自動送出。</div>';   /* ★ 12-09 寺方「照建議」S7：刪掉後半句（叫人給工作人員看畫面），只留自動送出 */
   else if(open)h+='<div class="n"><span>實到人數</span><input id="gmn'+i+'" type="number" inputmode="numeric" min="1" max="30" value="'+esc(String(r.sz||1))+'"><span>位</span></div>'+
    '<button type="button" class="gbtn gmineb gmck" data-i="'+i+'">我已到達，'+st+'報到</button>';
   else if(ph==='end')h+='<div class="gmmsg" role="status" aria-live="polite">'+(PTAP[i]?'自助報到已經結束，剛剛那一下沒有送出任何東西。要報到或更正，請到櫃台找工作人員。':'自助報到的時間已經過了。')+'</div>'+
