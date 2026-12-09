@@ -93,9 +93,15 @@ nav a.key{border:1px solid rgba(212,175,106,.5);opacity:1}
 @media(max-width:600px){
   .hero-in{display:flex;flex-direction:column;align-items:center}
   .hero-in>*{align-self:stretch}
-  .hero-in>.eyebrow{order:1}.hero-in>h1{order:2}.hero-in>.verse{order:3}.hero-in>.hero-cta{order:4;align-self:center;margin-top:20px}
-  .hero-in>.rule{order:5;align-self:center}.hero-in>.lead{order:6}.hero-in>.stamp{order:7;align-self:center}
+  .hero-in>.eyebrow{order:1}.hero-in>h1{order:2}.hero-in>.hero-video{order:3}.hero-in>.hero-cta{order:4;align-self:center;margin-top:16px}
+  .hero-in>.verse{order:5}.hero-in>.rule{order:6;align-self:center}.hero-in>.lead{order:7}.hero-in>.stamp{order:8;align-self:center}
+  .hero-video{width:100%;margin-top:18px}
 }
+/* ★ 12-09 寺方「首頁一進去就先看影片」＋選「靜音自動播」：寶嚴建設官方影片放在標題正下方、16:9；查詢大按鈕緊接在影片下面。
+   一律靜音自動播（mute=1），要聽聲音由使用者自己在影片上按開。桌機依螢幕高度縮放，讓影片與按鈕都在第一屏 */
+.hero-video{position:relative;width:min(100%,max(320px,calc((100svh - 450px) * 16 / 9)));margin:26px auto 0;aspect-ratio:16/9;
+  border-radius:10px;overflow:hidden;background:#081d3f;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.hero-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 
 /* ===== HERO ===== */
 .hero{position:relative;min-height:88vh;display:flex;flex-direction:column;justify-content:center;
@@ -699,6 +705,9 @@ nav.hasmore::after{display:block}
     <h1>致　三界中的浪子
       <small>台東・都蘭山下　2026 總體規劃</small>
     </h1>
+    <div class="hero-video"><iframe src="https://www.youtube-nocookie.com/embed/XQ558Jdeww8?autoplay=1&amp;mute=1&amp;playsinline=1&amp;rel=0" title="寶嚴建設官方影片（靜音播放，可在影片上開聲音）" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <!-- 12-05 寺方「在手機輸入報名電話，我沒看到輸入電話的欄位」：查詢欄在第 3 個畫面以下 → 首頁第一屏加大按鈕直達（只加入口，原連結與流程不變） -->
+    <a class="hero-cta gmjump" href="#gmine"><span class="l1">已經報名了？</span><span class="l2">輸入電話・查我的安排與報到 →</span></a>
     <p class="verse">寶嚴<br>是歇心處<br>歡迎回家</p>
     <div class="rule"></div>
     <p class="lead">背倚海岸山脈，面向太平洋。<br>一座實踐百丈家風的禪宗叢林道場，一座兼具現代感與古樸氛韻的藝術聖殿。</p>
@@ -707,8 +716,6 @@ nav.hasmore::after{display:block}
       <span>地下 1 層・地上 5 層</span>
       <span>動土大典 2026.12.26</span>
     </div>
-    <!-- 12-05 寺方「在手機輸入報名電話，我沒看到輸入電話的欄位」：查詢欄在第 3 個畫面以下 → 首頁第一屏加大按鈕直達（只加入口，原連結與流程不變） -->
-    <a class="hero-cta gmjump" href="#gmine"><span class="l1">已經報名了？</span><span class="l2">輸入電話・查我的安排與報到 →</span></a>
   </div>
   <div class="scroll-hint">向下捲動</div>
 </header>
