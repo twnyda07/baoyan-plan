@@ -743,18 +743,10 @@ nav.hasmore::after{display:block}
         <div class="gcta">
           <a class="gbtn" id="gsignbtn" href="https://forms.gle/ApUXtkwgKXruTDZh7" target="_blank" rel="noopener">動土大典報名　點入報名　→</a>
           <p class="gctanote" id="gclosed" hidden><b>第一階段報名已截止</b>（11/20 晚上 11:59）。第二階段將於 12/1 公告後開放，請洽各分院。已報名的人仍可在下方「查自己的安排」查詢、取消報名。</p>
-          <button type="button" class="gbtn gtutb" id="gtutbtn" aria-expanded="false" aria-controls="gtut">▶　報名影片教學</button>
           <a class="gbtn gvol" href="https://docs.google.com/forms/d/e/1FAIpQLSe1MSVDAoc2MsQ0mozloJUHv3y9zPe6jQSclZApBUMwGnfpxw/viewform" target="_blank" rel="noopener">報名志工　→</a>
           <a class="gbtn gvol" href="https://school.baoyan.org.tw/TabletNew/Login" target="_blank" rel="noopener">登記牌位暨報名三皈五戒　→</a>
         </div>
-        <div class="gtut" id="gtut" hidden>
-          <video id="gtutv" controls playsinline preload="none" poster="media/dongtu-signup-tutorial.jpg" width="590" height="1280">
-            <source src="media/dongtu-signup-tutorial.mp4" type="video/mp4">
-          </video>
-          <p>影片長 3 分 27 秒，以手機示範「動土大典報名」表單的填寫步驟。</p>
-          <button type="button" class="gbtn gtutb" id="gtutclose">收起影片</button>
-        </div>
-        <p class="gctanote">「報名影片教學」示範報名表的填寫方式；「動土大典報名」為參加大典，「報名志工」為擔任大典志工；「登記牌位暨報名三皈五戒」連往寶嚴禪寺報名系統，以姓名與手機號碼登入後辦理。</p>
+        <p class="gctanote">「動土大典報名」為參加大典，「報名志工」為擔任大典志工；「登記牌位暨報名三皈五戒」連往寶嚴禪寺報名系統，以姓名與手機號碼登入後辦理。</p>
         <div class="gmine" id="gmine">
           <div class="lbl">已經報名了？查自己的安排</div>
           <p>輸入<b>報名者本人</b>報名時填的<b>完整電話</b>，即可查詢您的小組、遊覽車與房號，以及大會的最新安排；掃通知單上的 QR code 也會直接開。內容會隨大會作業陸續更新，出發前請再查一次。</p>
@@ -1250,7 +1242,7 @@ nav.hasmore::after{display:block}
   <dl>
     <dt>名稱：</dt><dd>致　三界中的浪子　歡迎回家｜寶嚴山寶嚴禪寺 2026 總體規劃</dd>
     <dt>網址：</dt><dd><a href="https://building.baoyan.org.tw/">building.baoyan.org.tw</a></dd>
-    <dt>特別功能：</dt><dd>認識寶嚴山寶嚴禪寺的新建計畫與總體規劃：點選樓層看建築規劃、殿堂空間與六藝教育學院；線上報名動土大典（附報名影片教學），並可用電話查詢自己的安排；也能看建寺 Q&A、寶嚴理念影片與名人誌。</dd>
+    <dt>特別功能：</dt><dd>認識寶嚴山寶嚴禪寺的新建計畫與總體規劃：點選樓層看建築規劃、殿堂空間與六藝教育學院；線上報名動土大典，並可用電話查詢自己的安排；也能看建寺 Q&A、寶嚴理念影片與名人誌。</dd>
     <dt>創作者／版權所有：</dt><dd>© 2026 寶嚴山寶嚴禪寺　保留一切權利</dd>
   </dl>
 </section>
@@ -1562,19 +1554,6 @@ $('gmq').onsubmit=async function(e){e.preventDefault();
 <script>(function(){var c=document.getElementById('gcancel');if(!c)return;if(Date.now()>Date.parse('2026-12-10T23:59:59+08:00'))c.innerHTML='<div class="lbl">取消報名</div><p>線上取消已在 12/10（四）晚上 11:59 截止，要取消或更改請聯絡您的分院窗口（電話在下方）。</p>';})();</script>
 <script src="/ground-data/ck2.js" defer></script>
 <script src="/ground-data/phone_norm.js" defer></script>
-<script>
-(function(){
-  var b=document.getElementById('gtutbtn'),box=document.getElementById('gtut'),v=document.getElementById('gtutv'),c=document.getElementById('gtutclose');
-  if(!b||!box)return;
-  function show(on){
-    box.hidden=!on;b.setAttribute('aria-expanded',on?'true':'false');
-    if(on){box.scrollIntoView({behavior:'smooth',block:'start'});}
-    else{try{v.pause();}catch(e){}b.focus();}
-  }
-  b.addEventListener('click',function(){show(box.hidden);});
-  c.addEventListener('click',function(){show(false);});
-})();
-</script>
 <script>
 /* 動土報名第一階段截止（寺方 11-20 Q2 A：11/20 23:59 自動停收＋頁面說明）：過了截止時間，報名按鈕改成已截止說明 */
 (function(){var END=Date.UTC(2026,10,20,15,59,0);function chk(){if(Date.now()<END)return false;var a=document.getElementById('gsignbtn'),n=document.getElementById('gclosed'),d=document.getElementById('gdeadline');
