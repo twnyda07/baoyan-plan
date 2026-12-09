@@ -202,11 +202,12 @@ K.keepNames = function(rec, o){
   return o; };
 K.who = function(p){ return p.n ? p.n : (p.i === 0 ? '本人' : '同行者') + '第 ' + (p.i + 1) + ' 位（報名表沒寫名字）'; };
 K.short = function(p){ return p.n ? p.n : '第 ' + (p.i + 1) + ' 位'; };
-/** 按鈕正上方的摘要：「這次報到：王○明＋2 位　未到：1 位（陳○華）」 */
+/** 按鈕正上方的摘要：「這次報到：共 3 位（王○明、王○華、林○玉）　未到：1 位（陳○華）」 */
 K.summary = function(rec, c, checked, live, items){
   var ps = rec.ps || [], on = ps.filter(function(p){ return checked.indexOf(p.i) >= 0 && K.state(rec, p, c, live, items).k === 'due'; });
   var miss = ps.filter(function(p){ return checked.indexOf(p.i) < 0 && K.state(rec, p, c, live, items).k === 'due'; });
-  var s = on.length ? '這次報到：' + K.short(on[0]) + (on.length > 1 ? '＋' + (on.length - 1) + ' 位' : '') : '這次報到：還沒勾任何人';
+  /* ★ 12-09 寺方「照建議」S5：「王大明＋1 位」長輩會看成 1 位 → 寫總數＋名字：「共 2 位（王大明、王美華）」；名字最多 5 個，多的寫「…」 */
+  var s = on.length ? '這次報到：共 ' + on.length + ' 位（' + on.slice(0, 5).map(K.short).join('、') + (on.length > 5 ? '…' : '') + '）' : '這次報到：還沒勾任何人';
   if (miss.length) s += '　未到：' + miss.length + ' 位（' + miss.slice(0, 3).map(K.short).join('、') + (miss.length > 3 ? '…' : '') + '）';
   return s;
 };
@@ -261,6 +262,12 @@ K.brpLine = function(rec, c, ids, op, iso, src, mark){
 };
 /** ★ 12-01 B（寺方本人 11:33「每個人用自己手機按自己的報到」）：新的大「報到」鈕在時段內（stg 任一段開著、這一筆有人應到）→ 回報區整塊不出 */
 K.brpHide = function(rec, stg, ms){ return !!K.pick(rec, stg, ms).cur; };
+/** ★ 12-09 寺方「照建議」S6：報到大鈕字。0 位時寫「請先勾選要報到的人」（灰色「入住報到（0 位）」長輩以為還要按） */
+K.goTxt = function(act, n){ return n ? act + '（' + n + ' 位）' : '請先勾選要報到的人'; };
+/** ★ 12-09 寺方「照建議」S3：前一段報到已關閉、下一段還沒開（12/25 22:00～12/26 00:00）＝不出「試按報到」、不出「告訴小組長」那一塊
+ *  （長輩會以為還能報到）。只看時間表 stg，不看人。 */
+K.lull = function(stg, ms){ var L = stg || [], cl = L.some(function(w){ var b = Date.parse(w.t); return b && b <= ms; });
+  return cl && !L.some(function(w){ var a = Date.parse(w.f), b = Date.parse(w.t); return a && a <= ms && !(b && b <= ms); }) && L.some(function(w){ var a = Date.parse(w.f); return a && a > ms; }); };
 /** 回報區按鈕字（淺色細框）：入住類（h:1）「回報已入住」，其他「回報已上車」 */
 K.brpBtn = function(S){ return '告訴小組長：' + (S && S.h ? '我已入住' : '我已上車'); };   // ★ 12-08 寺方「全部照建議」第 6 項：原本「回報已上車（給小組長對照）」太像報到鈕
 /** 自助頁要出的趟次：跟報到重疊的（帶 ck）不出（按報到就算本人勾） */
@@ -471,6 +478,7 @@ var CSS = '.ck2{--ck-bg:#FBF8F1;--ck-ink:#2B2722;--ck-mute:#6E665A;--ck-line:#DC
   '.ck2go.ck2pre{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 12px;background:transparent;color:var(--ck-btn);border:2px dashed var(--ck-btn);line-height:1.35}.ck2go.ck2pre .l1{font-size:20px}.ck2go.ck2pre .l2{font-size:16px;font-weight:600;color:var(--ck-mute)}.ck2go.ck2end{border-style:solid;border-color:var(--ck-line);color:var(--ck-mute)}' +
   '.ck2bar .ck2sum.ck2tap{background:var(--ck-y);color:var(--ck-yi);border-radius:8px;font-weight:600}' +
   '.ck2go:disabled{opacity:.4;cursor:not-allowed}.ck2alt{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:var(--ck-acc);font-size:16px;text-decoration:underline;background:none;border:0;padding:0 2px;cursor:pointer}' +
+  '.ck2how{display:block;width:100%;min-height:44px;margin:4px 0 2px;padding:8px 4px;border:0;background:transparent;color:var(--ck-btn);font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:3px;text-align:left;cursor:pointer}' +
   '.ck2jump{display:block;width:100%;min-height:48px;margin:10px 0 4px;padding:10px 14px;border-radius:12px;border:2px solid var(--ck-btn);background:var(--ck-bg,#fffdf8);color:var(--ck-btn);font-size:18px;font-weight:700;cursor:pointer}' +
   '.ck2fine2{margin:6px 0 0;color:var(--ck-mute);font-size:16px}.ck2nw{white-space:nowrap}.ck2bar[hidden],.ck2b[hidden]{display:none!important}' +
   '.ck2 p.ck2fine{margin:10px 0 0;color:var(--ck-mute);font-size:16px;line-height:1.6}' +   /* 首頁 .gmine p 會蓋顏色，這裡要比它具體 */
@@ -533,7 +541,8 @@ function bLabel(c){ var x = (CFG.brp || []).filter(function(y){ return y.c === c
 function brpHTML(cd, ci, tf){
   var list = K.brpList(CFG && CFG.brp);
   if (!list.length || cd.trial || cd.rec.vo) return '';
-  if (!tf && K.brpHide(cd.rec, CFG.stg, C.now())) return '';   // ★ 12-01 B：新的大「報到」鈕在時段內＝整塊不出（畫面上一次只有一顆深色大鈕）
+  if (!tf && K.brpHide(cd.rec, CFG.stg, C.now())) return '';
+  if (!tf && K.lull(CFG.stg, C.now())) return '';   // ★ 12-09 S3：入住報到 22:00 關了、12/26 00:00 還沒開＝不出「告訴小組長：我已上車」   // ★ 12-01 B：新的大「報到」鈕在時段內＝整塊不出（畫面上一次只有一顆深色大鈕）
   var r = cd.rec, now = C.now(), BI = bItems(), h = '<div class="ck2sec ck2brp' + (tf ? ' ck2tf' : '') + '" id="ck2brp' + ci + '"><div class="ck2stg">' + (tf ? (tf.lead ? '① 現在先按：' : '') + '去程火車上車報到' : '上車／入住回報（自己勾，給小組長對照）') + '</div>';
   if (tf && !cd.bs) cd.bs = 't25';   // ★ 12-07 Q46：火車先出＝預設就是去程火車
   var cov = (CFG.brp || []).filter(function(x){ return x.ck; }).map(function(x){ return x.l; });
@@ -618,13 +627,15 @@ function cardMain(cd, ci, pre){
   if (r.vo) return h + '</div>';   // ★ 12-02 志工卡（沒有動土報名）：只看小卡，不在這裡報到
   var now = C.now(), pk = K.pick(r, CFG.stg, now), cm = pk.why === 'closed' ? K.closedMsg(r, CFG.stg, now) : null;
   /* ★ 11-16 試按：還沒開放時，可以把整個流程按一遍；最後只顯示「這是試按」，不存、不送（不叫 putItem／trySend） */
-  var trial = !!(cm && cm.pre && cd.trial && K.nextOpen(r, CFG.stg, now).some(function(w){ return w.c === cd.trial; }));
+  var lull = K.lull(CFG.stg, now);   // ★ 12-09 S3
+  var trial = !!(cm && cm.pre && !lull && cd.trial && K.nextOpen(r, CFG.stg, now).some(function(w){ return w.c === cd.trial; }));
   if (!trial && (cd.trial || cd.tdone)){ cd.trial = ''; cd.tdone = null; cd.cf = false; }   // 開放了（或試按的階段過了）：自動離開試按
   var c = trial ? cd.trial : (cd.code && (cd.code === pk.cur || pk.alts.indexOf(cd.code) >= 0) ? cd.code : pk.cur);
   if (c !== cd.code){ cd.checked = c ? defOf(cd, c, L) : []; cd.touched = false; cd.cf = false; cd.redo = false; cd.rcf = false; }   // 時間窗換了（例如過了午夜）：重算預設
   cd.code = c;
   if (pre) h += pre;   // ★ 12-07 Q46：火車那一塊放在入住報到上面
-  h += '<div class="ck2sec ck2sep" id="ck2s' + ci + '"></div>';   // ★ 12-02 報到這一段不再包一層：黏底的 .ck2bar 的容器要是整張卡（只包報到段的話，停在卡片頂時大鈕會被卡在這一段的頂端、露不出來）
+  h += '<div class="ck2sec ck2sep" id="ck2s' + ci + '"></div>';
+  if (typeof window.ghvOpen === 'function' && document.getElementById('ghv2')) h += '<button type="button" class="ck2how" data-a="howto">不會按？看影片 ▶</button>';   // ★ 12-08 主線交辦：報到區加「不會按？看影片」＝打開首頁的片2（個人報到）；別的頁沒有片2就不畫   // ★ 12-02 報到這一段不再包一層：黏底的 .ck2bar 的容器要是整張卡（只包報到段的話，停在卡片頂時大鈕會被卡在這一段的頂端、露不出來）
   if (!c){
     /* ★ 12-05 寺方本人「輸入自己的號碼後，進入後即可有一個按鈕是報到」：沒開放／已結束也一定看得到報到大鈕。
        還沒開放＝「未開放」樣式，按了只在按鈕上方講一句人話、不送任何東西；已結束＝寫「報到時間已結束，請洽櫃台」；
@@ -641,8 +652,8 @@ function cardMain(cd, ci, pre){
           '<div class="ck2bar" id="ck2bar' + ci + '"><div class="ck2sum' + (tap ? ' ck2tap' : '') + '" id="ck2pm' + ci + '" role="status" aria-live="polite">' +
           (tap ? '現在還不能報到，剛剛那一下沒有送出任何東西。' + K.esc(cm.main) + '，到時候打開這一頁再按一次就好。' : '報到還沒開放：' + K.esc(cm.main)) + '</div>' +
           '<button type="button" class="ck2go ck2pre" id="ck2pre' + ci + '" data-a="pre" data-c="' + ci + '" aria-disabled="true" aria-describedby="ck2pm' + ci + '"><span class="l1">' + K.esc(K.act(CFG.stg, cm.code)) + '</span><span class="l2">尚未開放・' + K.esc(K.whenTxt(nx.length ? nx[0].f : '')) + '起可以按</span></button></div>' +
-          '<button type="button" class="ck2try" id="ck2try' + ci + '" data-a="try" data-c="' + ci + '" data-code="' + K.esc(cm.code) + '">試按報到（測試，不會送出）</button>' +
-          '<p class="ck2fine">可以先練習一次：畫面流程跟當天一模一樣，最後不會送出、不會記錄，也不會算成已報到。正式開放後這顆測試鈕會自動不見。</p>';
+          (lull ? '' : '<button type="button" class="ck2try" id="ck2try' + ci + '" data-a="try" data-c="' + ci + '" data-code="' + K.esc(cm.code) + '">試按報到（測試，不會送出）</button>' +
+          '<p class="ck2fine">可以先練習一次：畫面流程跟當天一模一樣，最後不會送出、不會記錄，也不會算成已報到。正式開放後這顆測試鈕會自動不見。</p>');   // ★ 12-09 S3：入住報到關了以後不出試按
       } else {
         h += '<div class="ck2bar" id="ck2bar' + ci + '"><div class="ck2sum' + (tap ? ' ck2tap' : '') + '" id="ck2pm' + ci + '" role="status" aria-live="polite">' +
           (tap ? '自助報到已經結束，剛剛那一下沒有送出任何東西。要報到或更正，請到櫃台找工作人員。' : '自助報到的時間已經過了。') + '</div>' +
@@ -687,7 +698,7 @@ function cardMain(cd, ci, pre){
   mine = mine.filter(function(it){ return it.ids.length; });
   var ok = mine.filter(function(it){ return it.s === 'c'; }), sent = mine.filter(function(it){ return it.s === 's' || (it.s === 'q' && !it.fail); }), q = mine.filter(function(it){ return it.s === 'q' && it.fail; });
   var nm = function(ids){ return ids.map(function(i){ var p = (r.ps || []).filter(function(x){ return x.i === i; })[0]; return p ? K.short(p) : '第 ' + (i + 1) + ' 位'; }).join('、'); };
-  if (q.length) h += '<div class="ck2b r" data-st="q"><b>網路不通，這支手機已經記下來</b>連上網會自動送出。訊號不好時，請到有訊號的地方再按一次。</div>';
+  if (q.length) h += '<div class="ck2b r" data-st="q"><b>網路不通，這支手機已經記下來</b>連上網會自動送出，不用再按。</div>';   // ★ 12-09 寺方「照建議」S2：跟自動重送一致（每 5 秒＋一連上網就重送），不叫人再按
   /* ★ 複審 11-07：送出超過 C.T.stale（5 分鐘）還沒確認（例如階段跟收件時間不符、這一筆查不到，後端放進待櫃台確認）→
      不再說「1～2 分鐘內會看到」，改請他到櫃台（不解鎖、不重送：後端可能已經收到，只是要人工確認） */
   var stale = sent.filter(function(it){ return it.s === 's' && Date.now() - (it.sentAt || it.at0 || 0) > C.T.stale; }), fresh = sent.filter(function(it){ return stale.indexOf(it) < 0; });
@@ -719,7 +730,7 @@ function cardMain(cd, ci, pre){
     /* ★ 12-02 摘要＋大鈕包在 .ck2bar：黏在螢幕底部（position:sticky），一家人多、名單很長也看得到按鈕 */
     var unH = unHint(cd, ci, c, L, rmS);
     h += unH + '<div class="ck2bar' + (sec ? ' ck2bar2' : '') + '" id="ck2bar' + ci + '"' + (unH && !n ? ' hidden' : '') + '><div class="ck2sum" id="ck2sum' + ci + '" aria-live="polite">' + K.esc(K.summary(r, c, cd.checked, cd.live, L)) + '</div>' +
-      '<button type="button" class="ck2go' + (sec ? ' ck2go2' : '') + '" id="ck2go' + ci + '" data-a="go" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + (trial ? '測試・' : '') + K.esc(K.act(CFG.stg, c)) + '（' + n + ' 位）</button></div>';
+      '<button type="button" class="ck2go' + (sec ? ' ck2go2' : '') + '" id="ck2go' + ci + '" data-a="go" data-c="' + ci + '"' + (n ? '' : ' disabled') + '>' + (n && trial ? '測試・' : '') + K.esc(K.goTxt(K.act(CFG.stg, c), n)) + '</button></div>';
   } else if (!ok.length && !sent.length && !q.length) h += '<div class="ck2b n">這一段大家都已經報到了。</div>';
   if (!trial) pk.alts.concat(pk.cur).filter(function(x){ return x && x !== c; }).forEach(function(x){ h += '<button type="button" class="ck2alt" data-a="alt" data-c="' + ci + '" data-code="' + x + '">不是這個？改成' + K.esc(K.act(CFG.stg, x)) + '</button>'; });
   /* ★ 寺方本人 12-08 16:5x「按錯了…在那一段報到沒有關閉之前都可以重新報到，系統只讀最新的」 */
@@ -829,7 +840,7 @@ function refresh(ci){
   var cd = CARDS[ci], r = cd.rec, c = cd.code, L = items(), s = $('ck2sum' + ci), b = $('ck2go' + ci);
   var n = cd.checked.filter(function(i){ return (r.ps || []).some(function(p){ return p.i === i && K.state(r, p, c, cd.live, L).k === 'due'; }); }).length;
   if (s) s.textContent = K.summary(r, c, cd.checked, cd.live, L);
-  if (b){ b.textContent = K.act(CFG.stg, c) + '（' + n + ' 位）'; b.disabled = !n; }
+  if (b){ b.textContent = K.goTxt(K.act(CFG.stg, c), n); b.disabled = !n; }
   var uh = $('ck2unh' + ci), bar = $('ck2bar' + ci); if (uh && bar){ uh.hidden = !!n; bar.hidden = !n; }   // ★ 第 27 項：勾了人才出大鈕
 }
 function rnd(){ var a = new Uint8Array(10); crypto.getRandomValues(a); return a; }
@@ -940,6 +951,7 @@ function onClick(e){
   else if (a === 'forget'){ e.preventDefault(); lsSet(ME_KEY, null);
     var ks = CARDS.map(function(x){ return x.rec.k; }); dropItems(function(it){ return ks.indexOf(it.k) >= 0 && it.s !== 'q'; });
     var bq = lsGet(BQ_KEY, {}), bk; for (bk in bq) if (bq[bk] && ks.indexOf(bq[bk].k) >= 0 && bq[bk].s !== 'q') delete bq[bk]; lsSet(BQ_KEY, bq); render(); }
+  else if (a === 'howto'){ e.preventDefault(); if (typeof window.ghvOpen === 'function') window.ghvOpen('ghv2', t); }
   else if (a === 'jump'){ e.preventDefault(); goTo($(t.getAttribute('data-t'))); }
   else if (a === 'bye'){ e.preventDefault(); lsSet(ME_KEY, null); /* ★ 12-08 寺方「全部照建議」第 2 項：查完清除畫面＝一併忘記這支手機（借別人手機查完，下一個人打開看不到） */ C.stop(); var box = $('gmlist'); if (box) box.innerHTML = ''; C.step(1); }
   else if (a === 're'){ e.preventDefault(); C.stop(); var bx = $('gmlist'), q = $('gmp'); if (bx) bx.innerHTML = ''; C.step(1);   // ★ 12-02 回上一步：回到「① 輸入電話」
