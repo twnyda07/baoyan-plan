@@ -543,7 +543,7 @@ function brpHTML(cd, ci, tf){
   if (!list.length || cd.trial || cd.rec.vo) return '';
   if (!tf && K.brpHide(cd.rec, CFG.stg, C.now())) return '';
   if (!tf && K.lull(CFG.stg, C.now())) return '';   // ★ 12-09 S3：入住報到 22:00 關了、12/26 00:00 還沒開＝不出「告訴小組長：我已上車」   // ★ 12-01 B：新的大「報到」鈕在時段內＝整塊不出（畫面上一次只有一顆深色大鈕）
-  var r = cd.rec, now = C.now(), BI = bItems(), h = '<div class="ck2sec ck2brp' + (tf ? ' ck2tf' : '') + '" id="ck2brp' + ci + '"><div class="ck2stg">' + (tf ? (tf.lead ? '① 現在先按：' : '') + '去程火車上車報到' : '上車／入住回報（自己勾，給小組長對照）') + '</div>';
+  var r = cd.rec, now = C.now(), BI = bItems(), h = '<div class="ck2sec ck2brp' + (tf ? ' ck2tf' : '') + '" id="ck2brp' + ci + '"><div class="ck2stg">' + (tf ? (tf.lead ? '① 現在先按：' : '① ') + '去程火車上車報到' : '上車／入住回報（自己勾，給小組長對照）') + '</div>';
   if (tf && !cd.bs) cd.bs = 't25';   // ★ 12-07 Q46：火車先出＝預設就是去程火車
   var cov = (CFG.brp || []).filter(function(x){ return x.ck; }).map(function(x){ return x.l; });
   if (!K.brpOpen(CFG.brpw, now)){
@@ -673,7 +673,7 @@ function cardMain(cd, ci, pre){
       return h + '</div>';
     }
   }
-  if (!trial && cd.redo) return h + redoHTML(cd, ci, c, L, sec0(pre, cd)) + '</div>';
+  if (!trial && cd.redo) return h + redoHTML(cd, ci, c, L, sec0(pre, cd), tfOn(pre, cd)) + '</div>';
   if (cd.cf){
     var inf = K.confirmInfo(r, c, cd.checked, cd.live, L);
     if (inf.on.length){
@@ -689,7 +689,7 @@ function cardMain(cd, ci, pre){
   }
   var lab = K.stgLabel(CFG.stg, c), mine = L.filter(function(it){ return it.k === r.k && it.st === c; });
   var sec = !!(pre && cd.tf && cd.tf.lead);   // ★ 12-07 Q46：火車還有人沒勾＝入住報到是第二顆（淺色、不黏底）
-  h += '<div class="ck2stg">' + (sec ? '② 到了飯店再按：' : '') + K.esc(K.act(CFG.stg, c)) + '</div>';
+  h += '<div class="ck2stg">' + (tfOn(pre, cd) ? '② 到了飯店再按：' : '') + K.esc(K.act(CFG.stg, c)) + '</div>';   // ★ 12-09 寺方「火車那一區還在畫面上時，入住報到那一區一直寫著「② 到了飯店再按」」：看火車區在不在，不看火車勾完沒
   /* 狀態橫幅：綠＝已確認、黃＝已送出、紅底＝網路不通暫存中 */
   /* ★ 12-08 重新報到「只讀最新的」：每一位只看這支手機對他最新的那一次；被後來那一次蓋掉的不再列 */
   mine = mine.map(function(it){ var cur = (it.ids || []).filter(function(i){ return K.lastIt(r, i, c, L) === it; }), crm = (it.rm || []).filter(function(i){ return K.lastIt(r, i, c, L) === it; });
@@ -748,10 +748,12 @@ function unIds(cd, c, L, rmS){ var r = cd.rec, rm = [].concat.apply([], (rmS || 
 function unHint(cd, ci, c, L, rmS){ var u = unIds(cd, c, L, rmS); cd.unRm = rmS || []; if (!u) return '';
   return '<div class="ck2b n" id="ck2unh' + ci + '" data-st="unhint"' + (dueIds(cd, L).length ? ' hidden' : '') + '><b>現在不用再按</b>' + K.esc(u.map(K.short).join('、')) + '到了，再勾選名字、按「' + K.esc(K.act(CFG.stg, c)) + '」就好。</div>'; }
 function sec0(pre, cd){ return !!(pre && cd.tf && cd.tf.lead); }
+/* ★ 12-09 火車區（①）有出現在這張卡片上＝入住區標題一直留「② 到了飯店再按：」 */
+function tfOn(pre, cd){ return !!(pre && cd.tf); }
 /* ★ 寺方本人 12-08 16:5x 重新報到：這一段（時間窗開著）裡，本人自己報的／這支手機送的人可以重勾；工作人員確認過的鎖住。
    一開始勾＝現在算報到的人；改好按「重新報到」→ 確認頁（這次報到／取消之前的報到）→ 確定送出。以最新一次為準，舊的紀錄後台留著但不採用。 */
-function redoHTML(cd, ci, c, L, sec){
-  var r = cd.rec, h = '<div class="ck2stg">' + K.esc(K.act(CFG.stg, c)) + '・重新報到</div>';
+function redoHTML(cd, ci, c, L, sec, two){
+  var r = cd.rec, h = '<div class="ck2stg">' + (two ? '② 到了飯店再按：' : '') + K.esc(K.act(CFG.stg, c)) + '・重新報到</div>';
   if (!cd.rchk) cd.rchk = K.redoDefaults(r, c, cd.live, L);
   var inf = K.redoInfo(r, c, cd.rchk, cd.live, L);
   if (cd.rcf){
