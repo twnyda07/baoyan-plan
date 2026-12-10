@@ -749,7 +749,7 @@ nav.hasmore::after{display:block}
         </div>
         <div class="gcta">
           <a class="gbtn" id="gsignbtn" href="https://forms.gle/ApUXtkwgKXruTDZh7" target="_blank" rel="noopener">動土大典報名　點入報名　→</a>
-          <p class="gctanote" id="gclosed" hidden><b>第一階段報名已截止</b>（11/20 晚上 11:59）。第二階段將於 12/1 公告後開放，請洽各分院。已報名的人仍可在下方「查自己的安排」查詢、取消報名。</p>
+          <p class="gctanote" id="gclosed" hidden><b>第一階段報名已截止</b>（11/20 晚上 11:59）。第二階段將於 12/1 公告後開放，請洽各分院。已報名的人仍可在下方「查自己的安排」查詢。</p>
           <a class="gbtn gvol" href="https://docs.google.com/forms/d/e/1FAIpQLSe1MSVDAoc2MsQ0mozloJUHv3y9zPe6jQSclZApBUMwGnfpxw/viewform" target="_blank" rel="noopener">報名志工　→</a>
           <a class="gbtn gvol" href="https://school.baoyan.org.tw/TabletNew/Login" target="_blank" rel="noopener">登記牌位暨報名三皈五戒　→</a>
         </div>
@@ -765,9 +765,8 @@ nav.hasmore::after{display:block}
           <div id="gmlist"></div>
           <p class="note">為保護個資，不會顯示電話、證件號碼與出生日期；您輸入的電話只在您的手機上用來解開資料，不會送出。</p>
           <div class="gcancel" id="gcancel">
-            <div class="lbl">不能來了？取消報名</div>
-            <p>輸入<b>報名者本人姓名</b>＋<b>報名時的完整電話</b>，逐一勾選要取消的人，檢查後送出，<b>送出即生效</b>（不用等工作人員電話）。線上取消到 <b>12/10（四）晚上 11:59</b>，之後請聯絡您的分院窗口。</p>
-            <a class="gbtn gcancelb" id="gcancelb" href="https://script.google.com/macros/s/AKfycbyxgmpID1zRAxC5YiJyc_zaFWIww5lDov0ph07CT6HqBvTNAPiY1gLklPnX3BSjE8ag/exec?p=cancel" target="_blank" rel="noopener nofollow">取消報名　→</a>
+            <div class="lbl">取消報名</div>
+            <p>線上取消報名已關閉。要取消或更改，請聯絡您的分院窗口（電話在下方）。</p>
           </div>
         </div>
         <div class="gremind">
@@ -1451,7 +1450,6 @@ sweep();
    資料是 /ground-data/ 的加密檔：電話或代碼在這支手機上算出檔名與金鑰、自己解開；不經 Apps Script、不送出電話。
    報到（12/25 入住、12/26 上車當天）直接送 Google 表單，後台每分鐘整批寫入；畫面先顯示已收到（樂觀）。 */
 (function(){
-var CXEND=Date.parse('2026-12-10T23:59:59+08:00');   /* 自助取消報名截止（寺方 12-03 #98：取消到 12/10 都能自己取消；後台同一個時間關） */
 var B='/ground-data/',CFG={ITER:150000,SALT:'baoyan-dongtu-2026-checkin-v2',form:'',entry:'',from:'',to:''},te=new TextEncoder(),RECS=[];
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -1509,7 +1507,6 @@ function render(){var st=stage(),q=pend(),open=ckOpen(),ph=open?'open':ckPhase()
      '<button type="button" class="gmckb gmtry" data-i="'+i+'" data-a="ok">確定（測試，不會送出）</button><button type="button" class="gmckt sub gmtry" data-i="'+i+'" data-a="go">回上頁（改人數）</button>';
    else h+='<div class="gmmsg ok" role="status"><b>✓ 測試成功：當天按這顆就完成報到，領小卡請到櫃台出示這個畫面</b><br>剛剛測試：'+st+'報到 '+esc(String(T.n))+' 位。這是測試，沒有送出、沒有記錄，還不算報到；12/25（入住）與 12/26（上車）當天請再按一次正式報到。</div>'+
      '<button type="button" class="gmckt sub gmtry" data-i="'+i+'" data-a="go">再測試一次</button><button type="button" class="gmckt sub gmtry" data-i="'+i+'" data-a="end">結束測試</button>'}
-  if(r.cx&&/^https:\/\/script\.google\.com\//.test(r.cx)&&Date.now()<CXEND)h+='<a class="gbtn gmcx" href="'+esc(r.cx)+'" target="_blank" rel="noopener nofollow">不能來了？取消報名（可只取消部分同行者）</a>';
   h+='</div>'});
  if(RECS.length)h+='<p class="note"><a href="javascript:void 0" id="gmbye">查完了，清除畫面</a></p>';
  $('gmlist').innerHTML=h;
@@ -1558,7 +1555,6 @@ $('gmq').onsubmit=async function(e){e.preventDefault();
   if(window.GMCK2)GMCK2.src={s:'q',p:k.p,kek:k.kek};await show(await open_(k.kek,f.c))}catch(e){msg('讀不到資料（'+esc(e.message)+'），請稍後再試，或改輸入電話查詢。','bad')}})();
 })();
 </script>
-<script>(function(){var c=document.getElementById('gcancel');if(!c)return;if(Date.now()>Date.parse('2026-12-10T23:59:59+08:00'))c.innerHTML='<div class="lbl">取消報名</div><p>線上取消已在 12/10（四）晚上 11:59 截止，要取消或更改請聯絡您的分院窗口（電話在下方）。</p>';})();</script>
 <script src="/ground-data/ck2.js" defer></script>
 <script src="/ground-data/phone_norm.js" defer></script>
 <script>
