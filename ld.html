@@ -99,7 +99,7 @@ input:focus{outline:3px solid var(--accent);outline-offset:1px}
 
   <section id="form">
     <h1>小組長入口</h1>
-    <p class="lead">查自己各段帶哪一組、組員是誰、組員電話。只有寺方名單上的小組長查得到。</p>
+    <p class="lead">查自己各段帶哪一組、組員是誰、組員電話。只有寺方名單上的小組長、領隊查得到。</p>
     <form class="box" id="f" autocomplete="off" novalidate>
       <label for="nm">您的姓名 <small>（跟報名表上的寫法相同）</small></label>
       <input type="text" id="nm" name="ld-n" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例：王小明" required>
@@ -108,7 +108,7 @@ input:focus{outline:3px solid var(--accent);outline-offset:1px}
       <label class="chk"><input type="checkbox" id="rem"> 在這支手機記住我（自己的手機才勾；共用的手機、電腦不要勾）</label>
       <button class="btn" id="go" type="submit">查詢我帶的組</button>
       <div class="err" id="err" role="alert" hidden></div>
-      <p class="note">資料只在您的手機上解開，不會傳給任何人。組員電話僅供事先聯絡與集合點名，請勿轉傳。</p>
+      <p class="note">組員資料只在您的手機上解開，不會傳給任何人。組員電話僅供事先聯絡與集合點名，請勿轉傳。</p>
     </form>
   </section>
 
@@ -273,7 +273,7 @@ $('f').addEventListener('submit',async function(ev){
   if(!nm){showErr('請填您的姓名。');$('nm').focus();return}
   if(phoneDigits_(ph).length<8){showErr('請填完整電話（手機 10 碼，例如 0912345678）。');$('ph').focus();return}
   if(!window.crypto||!crypto.subtle){showErr('這個瀏覽器太舊，打不開。請改用手機內建的 Safari 或 Chrome。');return}
-  busy=true;var b=$('go');b.disabled=true;b.textContent='查詢中，請稍候…';
+  var nav=false;busy=true;var b=$('go');b.disabled=true;b.textContent='查詢中，請稍候…';
   try{
     var r=await lookup(nm,ph);
     if(r.data){
@@ -281,9 +281,14 @@ $('f').addEventListener('submit',async function(ev){
       CUR={n:nm,p:ph};try{sessionStorage.setItem(SS,JSON.stringify(CUR))}catch(e){}
       render(r.data);
     }else if(r.net)showErr('網路好像不通，請確認有網路後再按一次。');
-    else showErr('查不到您是小組長。請確認姓名、電話跟報名表上的相同（例如換過手機號碼），或洽您的分院窗口。');
+    else{
+      /* 不帶組的領隊沒有小組長檔：改走後台同一個小組長登入（ldrnp），認得就直接進領隊看板 */
+      var j=null;try{var r2=await fetch(EXEC,{method:'POST',body:new URLSearchParams({p:'ldrnp',nm:nm,ph:ph,dev:devId()})});j=await r2.json()}catch(e){}
+      if(j&&j.ok&&j.url&&/^https:\/\/script\.google\.com\//.test(j.url)){nav=true;b.textContent='正在進入領隊看板…';location.href=j.url+(j.url.indexOf('?')>=0?'&':'?')+'o=brp';return}
+      showErr('查不到您是小組長。請確認姓名、電話跟報名表上的相同（例如換過手機號碼），或洽您的分院窗口。');
+    }
   }catch(e){showErr('查詢沒有成功，請再按一次；還是不行請洽分院窗口。')}
-  finally{busy=false;b.disabled=false;b.textContent='查詢我帶的組'}
+  finally{if(!nav){busy=false;b.disabled=false;b.textContent='查詢我帶的組'}}
 });
 // 記住的話自動帶入並查詢
 try{var s=JSON.parse(sessionStorage.getItem(SS)||'null')||JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.n&&s.p){$('nm').value=s.n;$('ph').value=s.p;$('f').requestSubmit?$('f').requestSubmit():$('go').click()}}catch(e){}
