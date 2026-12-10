@@ -283,9 +283,12 @@ $('f').addEventListener('submit',async function(ev){
     }else if(r.net)showErr('網路好像不通，請確認有網路後再按一次。');
     else{
       /* 不帶組的領隊沒有小組長檔：改走後台同一個小組長登入（ldrnp），認得就直接進領隊看板 */
-      var j=null;try{var r2=await fetch(EXEC,{method:'POST',body:new URLSearchParams({p:'ldrnp',nm:nm,ph:ph,dev:devId()})});j=await r2.json()}catch(e){}
+      var j=null;try{var r2=await fetch(EXEC,{method:'POST',body:new URLSearchParams({p:'ldrnp',nm:nm,ph:ph,dev:devId()})});j=await r2.json()}catch(e){j=null}
       if(j&&j.ok&&j.url&&/^https:\/\/script\.google\.com\//.test(j.url)){nav=true;b.textContent='正在進入領隊看板…';location.href=j.url+(j.url.indexOf('?')>=0?'&':'?')+'o=brp';return}
-      showErr('查不到您是小組長。請確認姓名、電話跟報名表上的相同（例如換過手機號碼），或洽您的分院窗口。');
+      /* 後台沒回、回的不是 JSON＝網路問題，不可說「查不到」；錯太多次暫停、忙碌＝照後台的話講 */
+      if(!j||typeof j!=='object')showErr('網路好像不通，請確認有網路後再按一次。');
+      else if(!j.ok&&(j.lock||j.closed||/忙碌|頻繁/.test(String(j.msg||''))))showErr(String(j.msg||'查詢沒有成功，請再按一次；還是不行請洽分院窗口。'));
+      else showErr('查不到您是小組長。請確認姓名、電話跟報名表上的相同（例如換過手機號碼），或洽您的分院窗口。');
     }
   }catch(e){showErr('查詢沒有成功，請再按一次；還是不行請洽分院窗口。')}
   finally{if(!nav){busy=false;b.disabled=false;b.textContent='查詢我帶的組'}}
