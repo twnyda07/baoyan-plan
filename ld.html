@@ -99,7 +99,7 @@ input:focus{outline:3px solid var(--accent);outline-offset:1px}
 
   <section id="form">
     <h1>小組長入口</h1>
-    <p class="lead">查自己各段帶哪一組、組員是誰、組員電話。只有寺方名單上的小組長、領隊查得到。</p>
+    <p class="lead">查自己各段帶哪一組、組員是誰、組員電話。只有寺方名單上的小組長、領隊、指揮中心查得到。</p>
     <form class="box" id="f" autocomplete="off" novalidate>
       <label for="nm">您的姓名 <small>（跟報名表上的寫法相同）</small></label>
       <input type="text" id="nm" name="ld-n" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例：王小明" required>
@@ -126,6 +126,9 @@ var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function nmNorm(s){s=String(s||'');if(s.normalize)s=s.normalize('NFKC');return s.replace(/\s+/g,'').toUpperCase()}
 function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+/* ★ 寺方 12-11：指揮中心（後台最高權限）三位的姓名雜湊（SHA-256 of 'hqv|'+nmNorm(姓名)，取前 24 字）；網頁不寫姓名 */
+var HQH=['94b38381f91c2d6de5fb0475','815a96fa0a3c4708daa2ef36','84de6b4859d7fbcc0a2337c8'];
+async function isHq(nm){try{var h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hqv|'+nmNorm(nm)));return HQH.indexOf(hex(new Uint8Array(h)).slice(0,24))>=0}catch(e){return false}}
 function hex(a){return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
 async function derive(k){
   var te=new TextEncoder(),km=await crypto.subtle.importKey('raw',te.encode(k),'PBKDF2',false,['deriveBits']);
@@ -282,9 +285,12 @@ $('f').addEventListener('submit',async function(ev){
       render(r.data);
     }else if(r.net)showErr('網路好像不通，請確認有網路後再按一次。');
     else{
-      /* 不帶組的領隊沒有小組長檔：改走後台同一個小組長登入（ldrnp），認得就直接進領隊看板 */
-      var j=null;try{var r2=await fetch(EXEC,{method:'POST',body:new URLSearchParams({p:'ldrnp',nm:nm,ph:ph,dev:devId()})});j=await r2.json()}catch(e){j=null}
-      if(j&&j.ok&&j.url&&/^https:\/\/script\.google\.com\//.test(j.url)){nav=true;b.textContent='正在進入領隊看板…';location.href=j.url+(j.url.indexOf('?')>=0?'&':'?')+'o=brp';return}
+      /* 不帶組的領隊沒有小組長檔：改走後台同一個小組長登入（ldrnp），認得就直接進領隊看板。
+         ★ 寺方 12-11「指揮中心的成員在這個入口輸入名字及電話登入」：指揮中心三位（後台最高權限）→ 走工作人員入口同一條「只打電話」登入
+         （後台指揮中心名單核電話；名單以外的電話照舊查不到）。網頁只放姓名雜湊、不放姓名；其他人照舊姓名＋電話，錯誤次數不變。 */
+      var hq=await isHq(nm),j=null;
+      try{var r2=await fetch(EXEC,{method:'POST',body:new URLSearchParams(hq?{p:'ldrnp',ph:ph,dev:devId()}:{p:'ldrnp',nm:nm,ph:ph,dev:devId()})});j=await r2.json()}catch(e){j=null}
+      if(j&&j.ok&&j.url&&/^https:\/\/script\.google\.com\//.test(j.url)){nav=true;b.textContent=hq?'正在進入指揮中心看板…':'正在進入領隊看板…';location.href=hq?j.url:j.url+(j.url.indexOf('?')>=0?'&':'?')+'o=brp';return}
       /* 後台沒回、回的不是 JSON＝網路問題，不可說「查不到」；錯太多次暫停、忙碌＝照後台的話講 */
       if(!j||typeof j!=='object')showErr('網路好像不通，請確認有網路後再按一次。');
       else if(!j.ok&&(j.lock||j.closed||/忙碌|頻繁/.test(String(j.msg||''))))showErr(String(j.msg||'查詢沒有成功，請再按一次；還是不行請洽分院窗口。'));
