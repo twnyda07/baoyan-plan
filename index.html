@@ -395,6 +395,20 @@ section.alt{background:rgba(15,46,99,.34);border-top:1px solid rgba(212,175,106,
 .gtut video{display:block;margin:0 auto;width:auto;height:auto;max-width:100%;max-height:78vh;aspect-ratio:590/1280;border-radius:14px;background:#000;border:1px solid rgba(143,180,232,.3)}
 .gtut p{margin-top:10px;font-size:.92rem;color:var(--by-sky);line-height:1.8}
 .gtut .gtutb{margin-top:8px}
+/* 12-11 操作教學影片（寺方：片1、片2 放首頁查詢區；一律收合、按了才載入、不自動播放） */
+.ghow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
+.ghow .gtutb{flex:1 1 230px;min-height:48px;padding:10px 14px;font-size:16px;line-height:1.5}
+.ghv{margin:12px 0 4px}
+.ghv video{aspect-ratio:9/16}
+.ghowall{grid-column:1 / -1;margin:16px 0 0;padding:16px 18px;border:1px solid rgba(212,175,106,.35);border-radius:14px;scroll-margin-top:84px}
+.ghowall .lbl{color:var(--by-gold);font-size:.86rem;letter-spacing:.14em;margin-bottom:8px}
+.ghowall>p{margin:0 0 12px;font-size:.96rem;line-height:1.9;color:var(--by-ivory)}
+.ghgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.ghcard{padding:12px 14px;border-radius:12px;background:rgba(11,32,56,.35);border:1px solid rgba(143,180,232,.25)}
+.ghcard b{display:block;font-size:17px;color:var(--by-ivory);line-height:1.5}
+.ghcard span{display:block;margin:2px 0 8px;font-size:16px;color:var(--by-sky)}
+.ghcard .gtutb{width:100%;min-height:48px;padding:10px 14px;font-size:16px}
+@media(max-width:820px){.ghowall{padding:14px 15px}}
 .gsupport{grid-column:1 / -1;margin-top:18px;padding-top:16px;
   border-top:1px solid rgba(143,180,232,.24)}
 .gsupport .lbl{color:var(--by-gold);letter-spacing:.16em;font-size:.82rem;margin-bottom:6px}
@@ -761,12 +775,48 @@ nav.hasmore::after{display:block}
             <input id="gmp" name="q_x" type="tel" inputmode="tel" autocomplete="off" placeholder="例如 0912-345-678" aria-label="報名時填的電話">
             <button class="gbtn gmineb" id="gmgo" type="submit">查詢我的安排</button>
           </form>
+          <div class="ghow">
+            <button type="button" class="gbtn gtutb" data-hv="ghv1" aria-expanded="false" aria-controls="ghv1">▶ 查我的安排（影片教學）</button>
+            <button type="button" class="gbtn gtutb" data-hv="ghv2" aria-expanded="false" aria-controls="ghv2">▶ 手機自助報到（影片教學）</button>
+          </div>
+          <div class="gtut ghv" id="ghv1" hidden>
+            <video controls playsinline preload="none" width="1080" height="1920" data-src="media/dongtu-howto-1-query.mp4" data-poster="media/dongtu-howto-1-query.jpg"></video>
+            <p>畫面有字幕，關掉聲音也看得懂。</p>
+            <button type="button" class="gbtn gtutb" data-hvclose>收起影片</button>
+          </div>
+          <div class="gtut ghv" id="ghv2" hidden>
+            <video controls playsinline preload="none" width="1080" height="1920" data-src="media/dongtu-howto-2-checkin.mp4" data-poster="media/dongtu-howto-2-checkin.jpg"></video>
+            <p>畫面有字幕，關掉聲音也看得懂。</p>
+            <button type="button" class="gbtn gtutb" data-hvclose>收起影片</button>
+          </div>
           <div id="gmout" aria-live="polite"></div>
           <div id="gmlist"></div>
           <p class="note">為保護個資，不會顯示電話、證件號碼與出生日期；您輸入的電話只在您的手機上用來解開資料，不會送出。</p>
           <div class="gcancel" id="gcancel">
             <div class="lbl">取消報名</div>
             <p>線上取消報名已關閉。要取消或更改，請聯絡您的分院窗口（電話在下方）。</p>
+          </div>
+        </div>
+        <div class="ghowall" id="howto">
+          <div class="lbl">操作教學影片</div>
+          <p>兩支手機操作示範，按「播放」才會開始；畫面有字幕，關掉聲音也看得懂。</p>
+          <div class="ghgrid">
+            <div class="ghcard"><b>查我的安排（影片教學）</b><span>給：所有報名的人</span>
+              <button type="button" class="gbtn gtutb" data-hv="ghvo1" aria-expanded="false" aria-controls="ghvo1">▶　播放</button>
+              <div class="gtut ghv" id="ghvo1" hidden>
+            <video controls playsinline preload="none" width="1080" height="1920" data-src="media/dongtu-howto-1-query.mp4" data-poster="media/dongtu-howto-1-query.jpg"></video>
+            <p>畫面有字幕，關掉聲音也看得懂。</p>
+            <button type="button" class="gbtn gtutb" data-hvclose>收起影片</button>
+          </div>
+            </div>
+            <div class="ghcard"><b>手機自助報到（影片教學）</b><span>給：所有報名的人</span>
+              <button type="button" class="gbtn gtutb" data-hv="ghvo2" aria-expanded="false" aria-controls="ghvo2">▶　播放</button>
+              <div class="gtut ghv" id="ghvo2" hidden>
+            <video controls playsinline preload="none" width="1080" height="1920" data-src="media/dongtu-howto-2-checkin.mp4" data-poster="media/dongtu-howto-2-checkin.jpg"></video>
+            <p>畫面有字幕，關掉聲音也看得懂。</p>
+            <button type="button" class="gbtn gtutb" data-hvclose>收起影片</button>
+          </div>
+            </div>
           </div>
         </div>
         <div class="gremind">
@@ -1557,6 +1607,39 @@ $('gmq').onsubmit=async function(e){e.preventDefault();
 </script>
 <script src="/ground-data/ck2.js" defer></script>
 <script src="/ground-data/phone_norm.js" defer></script>
+<script>
+/* 12-11 操作教學影片：按了才載入影片與封面（preload none、不自動播放）、同時只播一支、收起就暫停並回到原來按的地方。
+   ck2.js 小卡報到區的「不會按？看影片」也叫這裡（window.ghvOpen）。網址 #howto1、#howto2 直接打開總覽那一支（寺方 12-08 更正：首頁只放片1、片2；片3、片4 只在工作人員入口）。 */
+(function(){
+  var opener={};
+  function vids(){return document.querySelectorAll('.ghv video,#gtutv');}
+  function btns(id){return document.querySelectorAll('[data-hv="'+id+'"]');}
+  function set(id,on,from){
+    var box=document.getElementById(id);if(!box)return;
+    var v=box.querySelector('video');
+    if(on){
+      if(v&&!v.getAttribute('src')){v.setAttribute('poster',v.getAttribute('data-poster'));v.setAttribute('src',v.getAttribute('data-src'));}
+      Array.prototype.forEach.call(vids(),function(x){if(x!==v){try{x.pause();}catch(e){}}});
+      if(from)opener[id]=from;
+    }else{try{v&&v.pause();}catch(e){}}
+    box.hidden=!on;
+    Array.prototype.forEach.call(btns(id),function(b){b.setAttribute('aria-expanded',on?'true':'false');});
+    if(on){box.scrollIntoView({behavior:'smooth',block:'start'});}
+    else{var o=opener[id];delete opener[id];if(o&&!document.body.contains(o)&&o.classList&&o.classList.contains('ck2how'))o=document.querySelector('.ck2how');if(o&&document.body.contains(o)){o.scrollIntoView({behavior:'smooth',block:'center'});try{o.focus({preventScroll:true});}catch(e){}}}
+  }
+  window.ghvOpen=function(id,from){set(id,true,from);};
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('[data-hv],[data-hvclose]');if(!t)return;
+    if(t.hasAttribute('data-hvclose')){var b=t.closest('.ghv');if(b)set(b.id,false);return;}
+    var id=t.getAttribute('data-hv'),box=document.getElementById(id);if(!box)return;
+    set(id,box.hidden,t);
+  });
+  var f=document.getElementById('gmq');
+  if(f)f.addEventListener('submit',function(){['ghv1','ghv2'].forEach(function(id){var b=document.getElementById(id);if(b&&!b.hidden){delete opener[id];set(id,false);}});});
+  function hash(){var m=/^#howto([12])$/.exec(location.hash);if(m)set('ghvo'+m[1],true,document.querySelector('[data-hv="ghvo'+m[1]+'"]'));}
+  hash();window.addEventListener('hashchange',hash);
+})();
+</script>
 <script>
 /* 動土報名第一階段截止（寺方 11-20 Q2 A：11/20 23:59 自動停收＋頁面說明）：過了截止時間，報名按鈕改成已截止說明 */
 (function(){var END=Date.UTC(2026,10,20,15,59,0);function chk(){if(Date.now()<END)return false;var a=document.getElementById('gsignbtn'),n=document.getElementById('gclosed'),d=document.getElementById('gdeadline');
