@@ -91,6 +91,10 @@ input:focus{outline:3px solid var(--accent);outline-offset:1px}
 .pg .gl .gn{margin-left:8px;color:var(--sub);font-weight:400;font-size:15px}
 @media (min-width:768px){ body{font-size:18px} .pg{padding:18px} }
 @media print{.bar,.crumb,#form,.btn2{display:none!important}}
+.tut{margin-top:16px}
+.tut .btn2{width:100%;min-height:48px;font-size:17px;font-weight:700}
+.tut video{display:block;width:100%;max-width:420px;height:auto;margin:12px auto 0;border-radius:12px;background:#000}
+.tut p{margin-top:8px;font-size:15px;color:var(--sub);text-align:center}
 </style>
 </head>
 <body>
@@ -110,7 +114,22 @@ input:focus{outline:3px solid var(--accent);outline-offset:1px}
       <div class="err" id="err" role="alert" hidden></div>
       <p class="note">組員資料只在您的手機上解開，不會傳給任何人。組員電話僅供事先聯絡與集合點名，請勿轉傳。</p>
     </form>
+    <div class="tut">
+      <button type="button" class="btn2" id="tutb" aria-expanded="false" aria-controls="tutv">▶　教學影片：小組長怎麼回報</button>
+      <div id="tutv" hidden>
+        <video controls playsinline preload="none" width="1080" height="1920" data-src="media/dongtu-howto-3-leader.mp4" data-poster="media/dongtu-howto-3-leader.jpg"></video>
+        <p>畫面有字幕，關掉聲音也看得懂。</p>
+        <button type="button" class="btn2" id="tutc" style="width:100%;margin-top:8px">收起影片</button>
+      </div>
+    </div>
   </section>
+<script>
+/* 寺方 12-12：片3「小組長回報」放小組長入口；按了才載入、不自動播放、收起就暫停 */
+(function(){var b=document.getElementById('tutb'),box=document.getElementById('tutv'),c=document.getElementById('tutc');if(!b||!box)return;var v=box.querySelector('video');
+function set(on){if(on&&!v.getAttribute('src')){v.setAttribute('poster',v.getAttribute('data-poster'));v.setAttribute('src',v.getAttribute('data-src'));}if(!on){try{v.pause()}catch(e){}}box.hidden=!on;b.setAttribute('aria-expanded',on?'true':'false');if(on)box.scrollIntoView({behavior:'smooth',block:'start'});else b.focus();}
+b.addEventListener('click',function(){set(box.hidden)});c.addEventListener('click',function(){set(false)});
+var f=document.getElementById('f');if(f)f.addEventListener('submit',function(){if(!box.hidden)set(false)});})();
+</script>
 
   <section id="res" hidden></section>
 </div>
