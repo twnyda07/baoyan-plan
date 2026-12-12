@@ -779,7 +779,7 @@ nav.hasmore::after{display:block}
             <input id="gmp" name="q_x" type="tel" inputmode="tel" autocomplete="off" placeholder="例如 0912-345-678" aria-label="報名時填的電話">
             <button class="gbtn gmineb" id="gmgo" type="submit">查詢我的安排</button>
           </form>
-          <div class="ghow">
+          <div class="ghow" id="howto">
             <button type="button" class="gbtn gtutb" data-hv="ghv1" aria-expanded="false" aria-controls="ghv1">▶ 查我的安排（影片教學）</button>
             <button type="button" class="gbtn gtutb" data-hv="ghv2" aria-expanded="false" aria-controls="ghv2">▶ 手機自助報到（影片教學）</button>
           </div>
@@ -806,28 +806,6 @@ nav.hasmore::after{display:block}
           <p>12/25（五）～12/27（日）三天的集合時間與行程。點圖可以放大看。</p>
           <a class="gsched" href="media/dongtu-schedule-3day.jpg" target="_blank" rel="noopener"><img src="media/dongtu-schedule-3day.jpg" width="1672" height="941" loading="lazy" alt="三日行程總表 12/25–12/27。12/25（五）：11:30 台北車站集合（中餐自理）；12:30 台北站 → 16:50 台東站；11:55 台中車站集合（中餐自理）；14:20 高雄車站集合；12:55 台中站 → 15:17 高雄站 → 17:43 台東站；晚餐在各飯店。12/26（六）：06:00 亞灣飯店出發；06:30 立麗、銀河、桂田飯店出發；07:00–07:30 抵達會場報到；08:00 灑淨祈福；09:20 動土大典；12:30–14:30 皈依大典；14:30 大蒙山普度法會；20:00 法會圓滿。12/27（日）：09:00 所有飯店出發；12:00 台東火車站集合　騎牛歸家；12:38 台東站 → 15:10 高雄站 → 17:36 台中站；13:03 台東站 → 16:59 台北站。"></a>
           <a class="gbtn gschedz" href="media/dongtu-schedule-3day.jpg" target="_blank" rel="noopener">放大看三日行程總表</a>
-        </div>
-        <div class="ghowall" id="howto">
-          <div class="lbl">操作教學影片</div>
-          <p>兩支手機操作示範，按「播放」才會開始；畫面有字幕，關掉聲音也看得懂。</p>
-          <div class="ghgrid">
-            <div class="ghcard"><b>查我的安排（影片教學）</b><span>給：所有報名的人</span>
-              <button type="button" class="gbtn gtutb" data-hv="ghvo1" aria-expanded="false" aria-controls="ghvo1">▶　播放</button>
-              <div class="gtut ghv" id="ghvo1" hidden>
-            <video controls playsinline preload="none" width="1080" height="1920" data-src="media/dongtu-howto-1-query.mp4" data-poster="media/dongtu-howto-1-query.jpg"></video>
-            <p>畫面有字幕，關掉聲音也看得懂。</p>
-            <button type="button" class="gbtn gtutb" data-hvclose>收起影片</button>
-          </div>
-            </div>
-            <div class="ghcard"><b>手機自助報到（影片教學）</b><span>給：所有報名的人</span>
-              <button type="button" class="gbtn gtutb" data-hv="ghvo2" aria-expanded="false" aria-controls="ghvo2">▶　播放</button>
-              <div class="gtut ghv" id="ghvo2" hidden>
-            <video controls playsinline preload="none" width="1080" height="1920" data-src="media/dongtu-howto-2-checkin.mp4" data-poster="media/dongtu-howto-2-checkin.jpg"></video>
-            <p>畫面有字幕，關掉聲音也看得懂。</p>
-            <button type="button" class="gbtn gtutb" data-hvclose>收起影片</button>
-          </div>
-            </div>
-          </div>
         </div>
         <div class="gremind">
           <p>報名後，請務必與分院法師聯絡，請法師將您加入聯絡群組。</p>
@@ -1606,7 +1584,7 @@ $('gmq').onsubmit=async function(e){e.preventDefault();
 <script src="/ground-data/phone_norm.js" defer></script>
 <script>
 /* 12-11 操作教學影片：按了才載入影片與封面（preload none、不自動播放）、同時只播一支、收起就暫停並回到原來按的地方。
-   ck2.js 小卡報到區的「不會按？看影片」也叫這裡（window.ghvOpen）。網址 #howto1、#howto2 直接打開總覽那一支（寺方 12-08 更正：首頁只放片1、片2；片3、片4 只在工作人員入口）。 */
+   ck2.js 小卡報到區的「不會按？看影片」也叫這裡（window.ghvOpen）。網址 #howto1、#howto2 直接打開查詢區那一支（寺方 12-12：片1、片2 首頁各只放一次，刪掉下方重複的總覽）（寺方 12-08 更正：首頁只放片1、片2；片3、片4 只在工作人員入口）。 */
 (function(){
   var opener={};
   function vids(){return document.querySelectorAll('.ghv video,#gtutv');}
@@ -1633,7 +1611,7 @@ $('gmq').onsubmit=async function(e){e.preventDefault();
   });
   var f=document.getElementById('gmq');
   if(f)f.addEventListener('submit',function(){['ghv1','ghv2'].forEach(function(id){var b=document.getElementById(id);if(b&&!b.hidden){delete opener[id];set(id,false);}});});
-  function hash(){var m=/^#howto([12])$/.exec(location.hash);if(m)set('ghvo'+m[1],true,document.querySelector('[data-hv="ghvo'+m[1]+'"]'));}
+  function hash(){var m=/^#howto([12])$/.exec(location.hash);if(m)set('ghv'+m[1],true,document.querySelector('[data-hv="ghv'+m[1]+'"]'));}
   hash();window.addEventListener('hashchange',hash);
 })();
 </script>
