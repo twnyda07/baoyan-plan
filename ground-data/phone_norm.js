@@ -6,7 +6,7 @@
  *
  *  phoneNorm_(s)      一支電話 → 標準寫法（'0912345678'、'0223456789'、'089123456'）；不像電話回 ''
  *  phoneSplit_(cell)  一格裡寫了好幾支（/ 、 , 空白 「手機…家…」）→ 拆成陣列（原文片段）
- *  phoneIndexKeys_(s) 資料端：這支電話要登記在哪些鍵（完整＋末 9 碼）
+ *  phoneIndexKeys_(s) 資料端：這支電話要登記在哪些鍵（完整＋末 9 碼；沒寫區碼的 8 碼市話另補 02／04，12-08 #8）
  *  phoneQueryKeys_(s) 查詢端：依序要試的鍵（完整 → 末 9 碼 → 補 0 再試）
  */
 function phoneDigits_(s){
@@ -56,13 +56,22 @@ function phoneSplit_(cell){
 /** 台灣格式＝0 開頭 9～10 碼。其他（外國號碼、沒寫區碼的 8 碼）另外登記「末 8 碼」S 鍵：
  *  +65 9123 4567 跟只打 91234567 才對得上。S 鍵只在雙方都不是台灣格式時才用，台灣號碼不會走到這裡。 */
 function phoneIsTw_(n){ return /^0\d{8,9}$/.test(n); }
+/** ★ 12-08 收件 #8（12-06處理策略 #8「程式端去區碼再比對」，主線擇一、不需寺方）：台灣市話報名時沒寫區碼
+ *  （存成 8 碼 2xxxxxxx）→ 本人打「02-2xxx xxxx」原本查不到。資料端另外登記「補上區碼」的完整鍵，查詢端不用改。
+ *  補哪個區碼只看位數：8 碼的市話只有 02（台北）、04（台中，2 開頭）兩種 → 2 開頭補 02、04；3、5、7 開頭只補 02。
+ *  6、8、9 開頭不補（新加坡手機／市話也是 8 碼、這幾個字開頭，補了可能對到別人）；7 碼不補（可能的區碼七、八種，太容易對錯人）。
+ *  只多登記，原本的鍵一個都不少（打 8 碼照樣查得到）。 */
+function phoneAcKeys_(n){
+  if (!/^[2-57]\d{7}$/.test(n)) return [];
+  return n.charAt(0) === '2' ? ['F02' + n, 'F04' + n] : ['F02' + n];
+}
 function phoneIndexKeys_(s){
   var n = phoneNorm_(s);
   if (!n) return [];
   var k = ['F' + n];
   if (n.length >= 9) k.push('L' + n.slice(-9));
   if (!phoneIsTw_(n) && n.length >= 8) k.push('S' + n.slice(-8));
-  return k;
+  return k.concat(phoneAcKeys_(n));
 }
 function phoneQueryKeys_(s){
   var n = phoneNorm_(s), d = phoneDigits_(s), out = [], seen = {};
