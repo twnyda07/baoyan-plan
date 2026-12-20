@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://building.baoyan.org.tw/sitemap.xml
