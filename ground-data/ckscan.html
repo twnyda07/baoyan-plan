@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>報到改用點選</title>
+<!-- ★ 2026-12-01 寺方本人：自助及小組長報到關掉相機讀碼、全部改用點選（「用點選的比較合適大家」）→ 這一頁停用。
+     後台舊的按鈕、手機上的舊書籤還是會開到這個網址，所以留一頁說明（不開鏡頭、不讀網址 # 的交接碼、不連後台）。
+     原本的頁面在 git 歷史（commit 9d5418d 之前的 site/ckscan.html、ckscan.js）。 -->
+<style>
+:root{--bg:#f6f2e9;--card:#fffdf8;--ink:#2b2722;--sub:#5f574c;--line:#d8cfbe;--acc:#7a5a2a;--btn:#2b2722;--btnk:#fffdf8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d1b18;--card:#262320;--ink:#ebe5da;--sub:#b3aa9c;--line:#3d3830;--acc:#d8b27a;--btn:#ebe5da;--btnk:#1d1b18}}
+:root[data-theme=dark]{--bg:#1d1b18;--card:#262320;--ink:#ebe5da;--sub:#b3aa9c;--line:#3d3830;--acc:#d8b27a;--btn:#ebe5da;--btnk:#1d1b18}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:23px;margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.card b{display:block;font-size:19px;margin-bottom:4px}
+.sub{color:var(--sub);font-size:16px}
+a.btn,button{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:12px;border-radius:12px;border:1.5px solid var(--btn);background:var(--btn);color:var(--btnk);font:inherit;font-size:18px;font-weight:700;text-decoration:none;cursor:pointer}
+button.g{background:transparent;color:var(--ink);border-color:var(--line)}
+</style>
+</head>
+<body>
+<main id="ckoff">
+<h1>報到改用點選了</h1>
+<div class="card"><b>信眾：在自己的手機上報到</b>打開建寺網站「動土大典報名」→「已經報名了？查自己的安排」，輸入報名時的電話 → 點自己的名字 → 按「報到」。</div>
+<div class="card"><b>小組長：在自己的手機上點選組員</b>從「我負責的」名單裡點選到了的人。</div>
+<div class="card"><b>櫃台：回後台「報到處理」</b>輸入電話或姓名搜尋，點選要報到的人。</div>
+<a class="btn" href="https://building.baoyan.org.tw/#ground">到建寺網站查自己的安排</a>
+<button type="button" class="g" onclick="history.length>1?history.back():location.replace('https://building.baoyan.org.tw/#ground')">回上一頁</button>
+<p class="sub">這一頁不會開相機，也不需要登入。</p>
+</main>
+<script src="ckscan.js"></script>
+</body>
+</html>
