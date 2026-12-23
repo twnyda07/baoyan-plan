@@ -46,7 +46,7 @@ var D = W.document, C = W.GMCK2 = W.GMCK2 || {};
 C.FBU = C.FBU || 'https://baoyan-dongtu-live-default-rtdb.asia-southeast1.firebasedatabase.app';
 C.B = C.B || '/ground-data/';
 /* 節奏（毫秒）：送出後每 poll（10 秒）加 0～jitter（3 秒）隨機錯開；全部確認就停（★ 12-16）；暫存每 5 秒重送 */
-C.T = Object.assign({ poll:10000, slow:30000, jitter:3000, resend:5000, sendTimeout:10000, fbTimeout:4000, ready:8000, mid:300000, stale:600000, stgTick:30000, reconf:120000 }, C.T || {});
+C.T = Object.assign({ poll:10000, slow:30000, jitter:3000, resend:5000, sendTimeout:10000, fbTimeout:4000, ready:8000, mid:300000, stale:600000, stgTick:30000, reconf:120000, okKeep:600000 }, C.T || {});
 var SRC_L = { '自':'自己報到', '櫃':'櫃台', '組':'小組長', '紙':'紙本' };
 var Q_KEY = 'gm_ckq', ME_KEY = 'gm_me', KEEP_MS = 72 * 3600e3, BQ_KEY = 'gm_brq';
 
@@ -105,10 +105,13 @@ K.confirmInfo = function(rec, c, checked, live, items){
   var on = due.filter(function(p){ return checked.indexOf(p.i) >= 0; }), miss = due.filter(function(p){ return checked.indexOf(p.i) < 0 && !K.state(rec, p, c, live, items).ldr; });
   return { on:on.map(K.short), miss:miss.map(K.short), ids:on.map(function(p){ return p.i; }) };
 };
-/** Firebase pst 的一個階段：'0:15:02:自,2:15:40:櫃' → {0:{hm:'15:02',src:'自'}, …} */
+/** Firebase pst 的一個階段：'0:15:02:自,2:15:40:櫃,3:15:50:自:f' → {0:{hm:'15:02',src:'自'}, …, 3:{…, cf:1}}
+ *  ★ 12-22 T043：第五段 f＝自助報到、工作人員確認過（後台 pplLiveAll_ 帶；後台 rdf_off 寫 t043 就不帶＝回到改之前） */
 K.pst = function(s){
-  var o = {}; String(s == null ? '' : s).split(',').forEach(function(x){ var a = x.split(':'); if (a.length >= 4 && /^\d+$/.test(a[0])) o[+a[0]] = { hm:a[1] + ':' + a[2], src:a[3] }; }); return o;
+  var o = {}; String(s == null ? '' : s).split(',').forEach(function(x){ var a = x.split(':'); if (a.length >= 4 && /^\d+$/.test(a[0])){ o[+a[0]] = { hm:a[1] + ':' + a[2], src:a[3] }; if (a[4] === 'f') o[+a[0]].cf = 1; } }); return o;
 };
+/** ★ 12-22 T043：後台這一位的紀錄 → done 狀態（工作人員確認過的帶 cf） */
+K.done = function(g){ var o = { k:'done', hm:g.hm, src:g.src }; if (g.cf) o.cf = 1; return o; };
 /** 這一位在這一段的狀態：done 已到（Firebase）／pend 這支手機送過、還沒確認／chk 後端收到了但這一位沒寫進去（例如報名資料剛改過，
  *  後端放進「待櫃台確認」）／due 要報／na 這一段不用報 */
 /* ★ 12-16 D06：飯店入住、12/26 早上上車＝按報到就算「本人勾」。小組長先代勾（來源「組」）而本人這支手機還沒按過 → 照舊出鈕（按了後台回 dup、記本人勾） */
@@ -120,29 +123,55 @@ K.state = function(rec, p, c, live, items){
   /* ★ 寺方本人 12-08 16:5x 重新報到「系統只讀最新的」：這支手機對這一位最新的一次是「取消」 */
   if (it && (it.rm || []).indexOf(p.i) >= 0){
     if (it.s !== 'c') return due ? { k:'due', un:1, hm:it.hm, s:it.s, fail:fl } : { k:'na', other:K.sg(p.sg), un:1 };   // 還沒到後台：照這一次（已取消）
-    if (got) return { k:'done', hm:got.hm, src:got.src };   // 後台確認過了：照即時那一份（工作人員確認過的不會被取消）
+    if (got) return K.done(got);   // 後台確認過了：照即時那一份（工作人員確認過的不會被取消）
     return due ? { k:'due' } : { k:'na', other:K.sg(p.sg) };
   }
   if (got && got.src === '組' && !it && due && K.SELF_LDR[c]) return { k:'due', ldr:1, hm:got.hm, src:got.src };
-  if (got){ if (it && it.re && it.s !== 'c') return { k:'pend', hm:it.hm, s:it.s, fail:fl, re:1 }; return { k:'done', hm:got.hm, src:got.src }; }
+  if (got){ if (it && it.re && it.s !== 'c') return { k:'pend', hm:it.hm, s:it.s, fail:fl, re:1 }; return K.done(got); }
+  /* ★ 12-22 T181：這支手機確認過到了、後來後台變空（櫃台撤銷）→ 可重新報到，不再說「報名資料在您查詢後有更動」（K.T181＝開關，見 ck2 t181On） */
+  if (it && it.s === 'c' && K.T181 && (it.rv || []).indexOf(p.i) >= 0) return due ? { k:'due', rv:1, hm:it.hm } : { k:'na', other:K.sg(p.sg), rv:1 };
+  if (K.moved(it, live, items)) return due ? { k:'due', ot:1, hm:it.hm } : { k:'na', other:K.sg(p.sg) };   // ★ 12-22 T001：後來別支手機／櫃台改過、後台現在沒有這一位＝回到可再勾（以最新的為準）
   if (it) return it.s === 'c' && (live || it.ar) ? { k:'chk', hm:it.hm } : { k:'pend', hm:it.hm, s:it.s, fail:fl };   // ★ 12-20 舊版留下的確認（沒有 ar）又還沒讀到後台：不猜，當還在等
   if (due) return { k:'due' };
   return { k:'na', other:K.sg(p.sg) };
+};
+/** ★ 12-22 開關：後台 rdf_off 寫了這個字，Firebase 那一份會帶 rx（'t001,t042'）＝這一題回到改之前 */
+K.off = function(live, w){ return !!(live && live.rx && String(live.rx).split(',').indexOf(w) >= 0); };
+/** ★ 12-22 T001（寺方 12-08「系統只讀最新的」）：這支手機這一次已確認，而後台這一筆在它之後又有別人的操作（別支手機重新報到、櫃台）。
+ *  這時後台沒有的人＝被後來的操作改掉，不是「待櫃台確認」。這支手機自己的其他 op 不算。最近操作照後台給的順序（最近 20 個）；自己的 op 已經被擠出去＝後面一定還有別的。 */
+K.moved = function(it, live, items){
+  if (!it || it.s !== 'c' || !live || K.off(live, 't001')) return false;
+  var o = live.ops || [], j = o.indexOf(it.op), mine = {};
+  (items || []).forEach(function(x){ if (x.k === it.k && x.op) mine[x.op] = 1; }); mine[it.op] = 1;
+  if (!o.slice(j + 1).some(function(x){ return !mine[x]; })) return false;
+  /* ★ 12-22 審查後：ops 不分段、不分人，還要有「這一段」被別人改過的證據才算——這一次送的人裡，
+     ①確認時後台有（it.ar0；舊的沒有 ar0 才看 it.ar）、現在沒有，或 ②後台時間比按下晚 1 分鐘以上、來源自己報、沒有工作人員確認（別支手機在這一段重新報到會把時間改掉）。
+     ★ 12-22 D4b：it.ar 每次讀到後台就換成現況（fbRead），拿它比「現在沒有」永遠不成立，所以①改看確認時留下的 ar0。
+     同一筆別段、別人的操作不算（T035 的「請到櫃台確認」照舊）。 */
+  var g = K.pst(live.pst ? live.pst[it.st] : ''), mn = function(h){ var a = String(h || '').split(':'); return a[0] * 60 + (+a[1]); }, t0 = mn(it.hm);
+  return (it.ids || []).some(function(i){ var x = g[i]; return ((it.ar0 || it.ar || {})[i] && !x) || (x && x.src === '自' && !x.cf && mn(x.hm) > t0 + 1); });
 };
 /** ★ 12-08 這支手機對這一筆、這一段、這一位最新的那一次送出（勾 ids 或取消 rm；後送的蓋前面的）。沒有回 null */
 K.lastIt = function(rec, i, c, items){ var best = null;
   (items || []).forEach(function(it){ if (it.k !== rec.k || it.st !== c) return; if ((it.ids || []).indexOf(i) < 0 && (it.rm || []).indexOf(i) < 0) return;
     if (!best || (it.at0 || 0) >= (best.at0 || 0)) best = it; });
   return best; };
-/** ★ 12-08 重新報到：這一位可以改嗎（這一段本人自己報的、或這支手機送的）。工作人員（櫃台／小組長／紙本）確認過的不能自己改 */
-K.canRedo = function(s){ return !!s && ((s.k === 'done' && s.src === '自') || s.k === 'pend' || s.k === 'chk'); };
+/** ★ 12-08 重新報到：這一位可以改嗎（這一段本人自己報的、或這支手機送的）。工作人員（櫃台／小組長／紙本）確認過的不能自己改
+ *  ★ 12-22 T043：自己報的、工作人員已經確認（cf）＝也鎖住 */
+K.canRedo = function(s){ return !!s && ((s.k === 'done' && s.src === '自' && !s.cf) || s.k === 'pend' || s.k === 'chk'); };
+/** ★ 12-22 T043：工作人員確認過、這裡不能改（櫃台／小組長／紙本，或自己報的已經確認） */
+K.locked = function(s){ return !!s && s.k === 'done' && (s.src !== '自' || !!s.cf); };
+/** ★ 12-22 T043 補（主線第五十九窗 #8 B）：這一段要報到的人全部都被工作人員確認鎖住了（沒有一位能自己重新報到）。
+ *  這時「按錯了？可以重新報到」說了做不到的事 → 藏起來（只藏、不加新字）。不用報到的（na）不算；一位都沒有要報的不算。 */
+K.allLocked = function(rec, c, live, items){ var L = (rec.ps || []).map(function(p){ return K.state(rec, p, c, live, items); }).filter(function(s){ return s.k !== 'na'; });
+  return L.length > 0 && L.every(K.locked); };
 /** ★ 12-08 重新報到：一開始勾誰＝現在算報到的人（本人自己報的／這支手機送的） */
 K.redoDefaults = function(rec, c, live, items){ return (rec.ps || []).filter(function(p){ return K.canRedo(K.state(rec, p, c, live, items)); }).map(function(p){ return p.i; }); };
 /** ★ 12-08 重新報到的摘要：on＝這次報到（可以重報的＋還沒報的，有勾）、rm＝之前報過、這次沒勾（取消）、lock＝工作人員確認過（不能自己改） */
 K.redoInfo = function(rec, c, checked, live, items){
   var on = [], rm = [], lock = [];
   (rec.ps || []).forEach(function(p){ var s = K.state(rec, p, c, live, items), ck = checked.indexOf(p.i) >= 0;
-    if (s.k === 'done' && s.src !== '自'){ lock.push(p); return; }
+    if (K.locked(s)){ lock.push(p); return; }
     if (K.canRedo(s)){ if (ck) on.push(p); else rm.push(p); return; }
     if (s.k === 'due' && ck) on.push(p); });
   return { on:on.map(K.short), rm:rm.map(K.short), lock:lock.map(K.short), ids:on.map(function(p){ return p.i; }), rmIds:rm.map(function(p){ return p.i; }) };
@@ -157,7 +186,7 @@ K.shutMsg = function(rec, stg, ms, live, items, fi){
   return null; };
 /** 預設要勾的人：這一階段應到、還沒到（也還沒送過）的人 */
 K.defaults = function(rec, c, live, items){
-  return (rec.ps || []).filter(function(p){ var s = K.state(rec, p, c, live, items); return s.k === 'due' && !s.un; }).map(function(p){ return p.i; });
+  return (rec.ps || []).filter(function(p){ var s = K.state(rec, p, c, live, items); return s.k === 'due' && !s.un && !s.ot && !s.rv; }).map(function(p){ return p.i; });   // ★ 12-22 T181 第三版：被撤銷的人（rv）重開頁面也不預先勾，要本人自己勾
 };
 K.role = function(p){ return p.i === 0 ? '本人' : '同行者'; };
 /* ---- ★ 12-01 點自己的名字（純函式） ---- */
@@ -243,7 +272,7 @@ K.arOf = function(it, live){ var o = {}; (it.ids || []).concat(it.rm || []).forE
  *  黃：stale 還沒截止、超過 10 分鐘沒確認｜mid 5～10 分鐘，還在確認｜chk 後台收到了、要到櫃台確認｜look 還沒讀到後台紀錄｜wait 剛送出
  *  讀取失敗（bl）時，送出過、還沒確認的改成 blindr（紅，截止又超過 10 分鐘）／blind（黃）：只說現在看不到結果，不說沒成功、不叫人去櫃台
  *  off＝手機時鐘校正；rd＝這一筆已經試著讀過後台（還沒試過就先不出紅，免得一打開先閃紅） */
-K.PAST = ['late', 'over', 'lost', 'blindr', 'q', 'stale', 'chk', 'blind', 'look', 'mid', 'wait'];
+K.PAST = ['late', 'over', 'lost', 'blindr', 'q', 'stale', 'chk', 'rv', 'blind', 'look', 'mid', 'wait'];
 K.past = function(rec, stg, live, items, c, ms, off, rd, bl){
   var out = [];
   (stg || []).forEach(function(w){ if (w.c === c) return; var shut = ms >= Date.parse(w.t);
@@ -253,7 +282,9 @@ K.past = function(rec, stg, live, items, c, ms, off, rd, bl){
         x.nm.push((p ? K.short(p) : '第 ' + (i + 1) + ' 位') + '（' + (rm.indexOf(i) >= 0 ? '取消，' : '') + (it.hm || '') + ' 按下）'); }); };
     (items || []).forEach(function(it){ if (it.k !== rec.k || it.st !== w.c) return;
       var own = function(i){ return K.lastIt(rec, i, w.c, items) === it; }, ids = (it.ids || []).filter(own), rm = (it.rm || []).filter(own), d = K.dl(stg, it), at, kd;
-      if (it.s === 'c'){ add('chk', it, ids.filter(function(i){ return K.got(it, i, live) === null; }), []); add(bl ? 'blind' : 'look', it, ids.filter(function(i){ return K.got(it, i, live) === undefined; }), []); return; }
+      if (it.s === 'c'){ var isRv = function(i){ return K.T181 && (it.rv || []).indexOf(i) >= 0; }, mv = K.moved(it, live, items);   // ★ 12-22 T181＋T001（整合：先看撤銷旗標 rv，再看被後來操作改掉 mv）
+        add('rv', it, ids.filter(function(i){ return K.got(it, i, live) === null && isRv(i); }), []);
+        add('chk', it, ids.filter(function(i){ return K.got(it, i, live) === null && !isRv(i) && !mv; }), []); add(bl ? 'blind' : 'look', it, ids.filter(function(i){ return K.got(it, i, live) === undefined; }), []); return; }
       ids = ids.filter(function(i){ return !K.got(it, i, live); });   // 後台已經有到的不用再提醒（★ 12-20 第四版：重新報到的也一樣）
       if (it.s === 'q') kd = shut && d && ms > d ? 'late' : it.fail ? 'q' : 'wait';
       else { at = (it.sentAt || it.at0 || 0) + (off || 0); kd = K.age(ms - at, d, ms); kd = shut && d && at > d ? 'over' : kd === 2 ? (shut ? 'lost' : 'stale') : kd ? 'mid' : 'wait'; if (!rd && kd !== 'wait') kd = 'look'; if (bl && kd !== 'over') kd = kd === 'lost' ? 'blindr' : 'blind'; }
@@ -282,14 +313,25 @@ K.clockOff = function(dateHdr, t0, t1){ var s = Date.parse(dateHdr || ''); retur
 K.confirmed = function(it, live){
   if (!live) return false;
   if ((live.ops || []).indexOf(it.op) >= 0) return true;
-  if (it.re || it.ld) return false;   /* ★ 12-16 D06 ld：組長先勾過的，pst 本來就有，要等自己的 op 回音 */
+  if (it.ld) return false;   /* ★ 12-16 D06 ld：組長先勾過的，pst 本來就有，要等自己的 op 回音 */
     // ★ 12-08 重新報到：一定要等後台回音（勾的人之前就在 pst 裡）
+  if (it.re) return !K.off(live, 't042') && K.reMatch(it, live);   // ★ 12-22 T042：自己的 op 被擠出最近 20 個操作時，改看 pst 有沒有對上這一次
   var g = K.pst(live.pst ? live.pst[it.st] : '');
   return it.ids.length > 0 && it.ids.every(function(i){ return !!g[i]; });
+};
+/** ★ 12-22 T042：重新報到這一次，後台 pst 已經對上了嗎——勾的人都在、來源是自己報、時間不早於按下的時間（後台重新報到會把時間改成這一次）；
+ *  要取消的人都不在了。看不到自己的 op（一筆報名操作很多，被擠出最近 20 個）時用這個判斷，不必改後台 op 保存方式。 */
+K.reMatch = function(it, live){
+  var g = K.pst(live && live.pst ? live.pst[it.st] : ''), ids = it.ids || [], rm = it.rm || [], hm = String(it.hm || '');
+  if (!hm || (!ids.length && !rm.length)) return false;
+  return ids.every(function(i){ return g[i] && g[i].src === '自' && g[i].hm >= hm; }) && rm.every(function(i){ return !g[i]; });
 };
 /** 下一次讀 Firebase 要等多久（0＝停） */
 /* ★ 12-16 寺方「照建議」（Firebase 免費方案同時連線上限 100）：每 T.poll 加 0～T.jitter 隨機錯開；全部確認（變綠）就回 0＝立刻停。
    o.rnd 給測試用（0～1）；沒給就用 Math.random()。 */
+/* ★ 12-22 T181 第三版（非作者審必修 5）：撤銷後的字句集中在這裡，寺方裁示後只換這兩句。
+   後台變空的原因手機分不出是櫃台、小組長還是紙本撤銷（Firebase 即時紀錄只少了這一位，沒有誰撤銷），也可能是報名資料有更動，所以先用不指名原因的中性說法。 */
+K.RV = { h:'這幾位目前沒有報到紀錄', why:'可能是工作人員取消了報到、有人用另一支手機重新報到時沒勾到這幾位，或報名資料有更動。' };
 K.pollDelay = function(o, T){
   T = T || C.T;
   if (o.hidden || !o.items || o.allOk) return 0;
@@ -491,9 +533,9 @@ async function fbKey(tk){ var a = new Uint8Array(await crypto.subtle.digest('SHA
   return { id:hex(a.slice(0, 16)), kek:b }; }
 /* ★ 12-20 手上的後台紀錄是不是 1 分鐘內讀到的（手機放口袋再拿出來時不是）：不是就先寫「正在查」，讀到了才可以說沒收到、請到櫃台 */
 function fbNew(cd){ return Date.now() - (cd.okR || 0) < 60000; }
-async function fbRead(gen){
+async function fbRead(gen, only){   // ★ 12-22 T028 only＝這一輪只讀這幾張（輪詢用，dueCards()）；沒給＝照舊讀全部 CARDS
   var ch = false;
-  for (var i = 0; i < CARDS.length; i++){ var cd = CARDS[i], rok = 0;   // ★ 12-20 rok＝這次真的讀到了（讀到「沒有這一筆」也算；斷線、逾時、伺服器錯、內容打不開＝讀取失敗）
+  for (var i = 0; i < (only || CARDS).length; i++){ var cd = (only || CARDS)[i], rok = 0;   // ★ 12-20 rok＝這次真的讀到了（讀到「沒有這一筆」也算；斷線、逾時、伺服器錯、內容打不開＝讀取失敗）
     try {
       if (!cd.fk) cd.fk = await fbKey(cd.rec.tk);
       var r = await fetch(C.FBU + '/pub/r/' + cd.fk.id + '.json', { cache:'no-store', signal:withTimeout(C.T.fbTimeout) });
@@ -517,26 +559,65 @@ async function fbRead(gen){
   var L = items(), cc = false;
   L.forEach(function(it){ var cd = CARDS.filter(function(x){ return x.rec.k === it.k; })[0], ar;
     /* ★ 12-20 ar＝後台紀錄裡這一次的人誰到了（記在手機，下次打開還沒連上後台時也不會認錯） */
-    if (it.s === 'c'){ if (cd && cd.live){ ar = K.arOf(it, cd.live); if (JSON.stringify(ar) !== JSON.stringify(it.ar)){ it.ar = ar; putItem(it); cc = true; } } return; }
+    if (it.s === 'c' && it.ar && !it.ar0) it.ar0 = it.ar;   // ★ 12-22 D4b（T001）：ar 被換成現況之前，先留一份確認時的（K.moved 證據①看它；之後不再蓋）
+    if (it.s === 'c'){ if (cd && cd.live){ ar = K.arOf(it, cd.live); if (JSON.stringify(ar) !== JSON.stringify(it.ar)){ if (K.T181) rvMark(it, ar); it.ar = ar; putItem(it); cc = true; } } return; }
     if (cd && K.confirmed(it, cd.live)){ it.s = 'c'; it.okAt = Date.now(); it.ar = K.arOf(it, cd.live); putItem(it); cc = true; }
     else if (it.s === 's'){ ar = K.age(Date.now() - (it.sentAt || it.at0 || 0), K.dl(CFG && CFG.stg, it), C.now()); if (ar > (it.stl || 0)){ it.stl = ar; putItem(it); cc = true; } } });   // 剛過 5 分鐘、10 分鐘：各重畫一次換字
   if (ch || cc) render();
 }
+function myItems(){ return items().filter(function(it){ return CARDS.some(function(cd){ return cd.rec.k === it.k; }); }); }
+/* ★ 12-20 舊版留下、還不知道後台寫了什麼的：讀到為止 */
+function itOk(it){ return it.s === 'c' && (it.ar || CARDS.some(function(cd){ return cd.rec.k === it.k && cd.live; })); }
+/* ★ 12-20 第三版：有回音、但畫面正請他到櫃台確認的（有人沒到、或要取消的還在）→ 每 30 秒續問，櫃台處理好會自己變（只在 itOk 之後問） */
+function itSlow(it, mine){ var cd = CARDS.filter(function(x){ return x.rec.k === it.k; })[0], own = function(i){ return K.lastIt(cd.rec, i, it.st, mine) === it; };
+  return (it.ids || []).some(function(i){ return own(i) && K.got(it, i, cd.live) === null; }) || (it.rm || []).some(function(i){ var g = K.got(it, i, cd.live); return own(i) && g && !(g.hm > it.hm); }); }
+/* ★ 12-22 T028（攻擊測試；主線第五十三窗派工）：輪詢每一輪只讀「還有沒確認項目」的卡（跟 pollState 同一套判斷，逐卡算）。
+   原本每輪讀全部 CARDS：送出後按「回名單（換一位看）」，5 張卡每輪讀 5 次（只有 1 筆待確認），Firebase 讀取量放大 5 倍。
+   第一次打開（C.take）、回到前景（C.kick）照舊全讀。
+   開關：後台指令碼屬性 rdf_off 寫 t028（或 1）→ v.json 的 off 有 't028' → 回到改之前（每輪讀全部）。
+   v.json 沒有 off、off 不是字串陣列、這次用的是手機存的舊 v.json（抓不到新的）→ 一律照改之前（寧可多讀，不可漏讀）。 */
+function t028On(){ var o = CFG && CFG.off; return !!(CFG && !C.vOld && Array.isArray(o) && o.every(function(x){ return typeof x === 'string'; }) && o.indexOf('t028') < 0); }
+C.t028On = t028On;
+/* ★ 12-22 T181（攻擊測試；主線第五十四窗派工）：櫃台撤銷後，手機上的綠色「已報到」要 10～13 秒內回黃、可重新報到。
+   原本全部確認（變綠）就停止輪詢，撤銷後一直綠，重開才變，而且寫錯原因（chk「報名資料在您查詢後有更動」）。
+   改：①變綠後 C.T.okKeep（10 分鐘）內照 T.poll＋jitter（10～13 秒）續讀「有已確認項目」的卡（T028 開時只讀這幾張），之後停（回到前景照舊全讀一次）；
+   ②讀到原本到了、現在後台變空的人，記在 it.rv → 畫面改說 K.RV 的字句（第三版改中性說法，不指名櫃台），這幾位可重新報到。
+   開關：rdf_off 寫 t181（或 1）→ v.json off 有 't181' → 回到改之前；沒有 off、格式錯、用手機存的舊 v.json → 也回到改之前。 */
+function t181On(){ var o = CFG && CFG.off; return !!(CFG && !C.vOld && Array.isArray(o) && o.every(function(x){ return typeof x === 'string'; }) && o.indexOf('t181') < 0); }
+C.t181On = t181On;
+function rvMark(it, ar){ var o = it.ar || {}, rv = (it.rv || []).filter(function(i){ return !ar[i]; });
+  (it.ids || []).forEach(function(i){ if (o[i] && !ar[i] && rv.indexOf(i) < 0) rv.push(i); }); it.rv = rv; }   // 只看勾的人（取消的 rm 變空＝取消成功，不算撤銷）
+/** 變綠後續讀哪幾張：T028 開＝有這支手機確認過項目的卡；T028 關＝null（讀全部） */
+function greenCards(){ if (!t028On()) return null; var mine = myItems(), d = CARDS.filter(function(cd){ return !cd.okR || mine.some(function(it){ return it.k === cd.rec.k; }); }); return d.length ? d : null; }   // ★ 12-22 T028 第三版：從沒讀過的卡（!cd.rd，例如回名單重建的）也讀一次
+function greenKeep(st){ return !!(K.T181 && st.items && st.allOk && !st.hidden && st.okSince && Date.now() - st.okSince < C.T.okKeep); }
+/** 這一輪要讀哪幾張卡；null＝讀全部（開關關、讀不到開關、或算出來一張都沒有時，寧可多讀） */
+/* ★ 12-22 T028 第三版（非作者審必修 1）：①從沒讀過的卡（!cd.rd：回名單重建的卡 live＝null）也讀，每張只多讀一次（讀過 rd＝1 就不再因此讀）；
+   ②T181 開時，別張還在待確認期間，已轉綠的卡（cd.gS＝這個頁面上它第一次轉綠的時間）在 okKeep 內照樣續讀，櫃台撤銷才看得到。 */
+function dueCards(){
+  if (!t028On()) return null;
+  var mine = myItems(), now = Date.now(), d = CARDS.filter(function(cd){
+    if (!cd.okR) return true;   // ★ 第四版：看「成功讀到過」（okR），讀失敗的下一輪再補，不是只試一次
+    var its = mine.filter(function(it){ return it.k === cd.rec.k; });
+    if (!its.length){ cd.gS = 0; return false; }
+    if (its.some(function(it){ return !itOk(it) || itSlow(it, mine); })){ cd.gS = 0; return true; }
+    if (!cd.gS) cd.gS = now;
+    return !!(K.T181 && now - cd.gS < C.T.okKeep); });
+  return d.length ? d : null;
+}
 function pollState(){
-  var mine = items().filter(function(it){ return CARDS.some(function(cd){ return cd.rec.k === it.k; }); });
-  var allOk = mine.length > 0 && mine.every(function(it){ return it.s === 'c' && (it.ar || CARDS.some(function(cd){ return cd.rec.k === it.k && cd.live; })); });   // ★ 12-20 舊版留下、還不知道後台寫了什麼的：讀到為止
-  /* ★ 12-20 第三版：有回音、但畫面正請他到櫃台確認的（有人沒到、或要取消的還在）→ 每 30 秒續問，櫃台處理好會自己變 */
-  var slow = allOk && mine.some(function(it){ var cd = CARDS.filter(function(x){ return x.rec.k === it.k; })[0], own = function(i){ return K.lastIt(cd.rec, i, it.st, mine) === it; };
-    return (it.ids || []).some(function(i){ return own(i) && K.got(it, i, cd.live) === null; }) || (it.rm || []).some(function(i){ var g = K.got(it, i, cd.live); return own(i) && g && !(g.hm > it.hm); }); });
+  var mine = myItems();
+  var allOk = mine.length > 0 && mine.every(itOk);
+  var slow = allOk && mine.some(function(it){ return itSlow(it, mine); });
   if (!allOk) OKSINCE = 0; else if (!OKSINCE) OKSINCE = Date.now();
   var last = 0; mine.forEach(function(it){ last = Math.max(last, it.at0 || 0); });
   return { hidden:C.isHidden(), items:mine.length, allOk:allOk && !slow, slow:slow, okSince:OKSINCE, lastSend:last, now:Date.now() };
 }
 function schedule(gen){
   if (POLL){ clearTimeout(POLL); POLL = null; }
-  var d = K.pollDelay(pollState());
+  var st = pollState(), d = K.pollDelay(st), g = !d && greenKeep(st);
+  if (g) d = K.pollDelay({ items:1 });   // ★ 12-22 T181：變綠後 okKeep 內照 10～13 秒續讀
   if (!d) return;
-  POLL = setTimeout(async function(){ POLL = null; if (gen !== ACTIVE_GEN) return; await fbRead(gen); if (gen === ACTIVE_GEN) schedule(gen); }, d);
+  POLL = setTimeout(async function(){ POLL = null; if (gen !== ACTIVE_GEN) return; await fbRead(gen, g ? greenCards() : dueCards()); if (gen === ACTIVE_GEN) schedule(gen); }, d);   // ★ 12-22 T028／T181
 }
 C.kick = function(){ var g = ACTIVE_GEN; fbRead(g).then(function(){ if (g === ACTIVE_GEN) schedule(g); }); };
 
@@ -720,6 +801,7 @@ function pastBox(kd, a, n, by, c){
     q:['r', 'q', '還沒完成：網路不通', '記在這支手機，還沒送出。連上網會自動送出，不用再按。到 ' + by + '還連不上，' + DESK + '。'],
     stale:['y', 'stale', '：送出超過 10 分鐘，還沒收到工作人員的確認', SHOW.replace('。', '，不用再按一次。')],
     chk:['y', 'chk', '：請到櫃台確認這幾位', '工作人員收到了，但報名資料在您查詢後有更動，要當面確認一下。'],
+    rv:['y', 'rv', '：' + K.RV.h, K.RV.why + '還要報到的話，到這一段再報一次；有疑問請到櫃台。'],   // ★ 12-22 T181（字句見 K.RV）
     mid:['y', 'mid', '：還在確認', '已送出，不用再按。' + usual(c) + '，確認好了這裡會自動更新。'],
     look:['y', 'look', '：正在查工作人員那邊的紀錄', '請等一下，這裡會自動更新。不用再按。'],
     wait:['y', 's', '：已送出，等工作人員確認（約 1～2 分鐘）', '不用再按。請先留著這個畫面，確認好了這裡會自動更新。'] }[kd];
@@ -831,8 +913,8 @@ function cardMain(cd, ci, pre){
   else if (old5.length && !fbNew(cd)) h += pastBox('look', K.act(CFG.stg, c), nmI(old5), '');
   else if (mid.length) h += pastBox('mid', K.act(CFG.stg, c), nmI(mid) + '（' + mid[mid.length - 1].hm + ' 送出）', '', c);
   if (stale.length && !cd.bl && fbNew(cd)) h += '<div class="ck2b y" data-st="stale"><b>送出超過 10 分鐘，工作人員那邊還沒看到</b>' + K.esc(nm([].concat.apply([], stale.map(function(it){ return it.ids; })))) + '（' + K.esc(stale[stale.length - 1].hm) + ' 送出）<br>' + DESK + '，工作人員會幫您確認，不用再按一次。</div>';
-  var okIn = [], okChk = [], okUn = [];   // ★ 12-20 還沒讀到後台時看上次確認時記下的（K.got）；不知道的（okUn）出黃框
-  ok.forEach(function(it){ it.ids.forEach(function(i){ var g = K.got(it, i, cd.live); (g ? okIn : g === null ? okChk : okUn).push(i); }); });
+  var okIn = [], okChk = [], okUn = [], okRv = [];   // ★ 12-20 還沒讀到後台時看上次確認時記下的（K.got）；不知道的（okUn）出黃框
+  ok.forEach(function(it){ var mv = K.moved(it, cd.live, L); it.ids.forEach(function(i){ var g = K.got(it, i, cd.live); var rvI = K.T181 && (it.rv || []).indexOf(i) >= 0; if (g === null && mv && !rvI) return; (g ? okIn : g === null ? (rvI ? okRv : okChk) : okUn).push(i); }); });   // ★ 12-22 T181 okRv＋T001 被後來的操作改掉的不出「請到櫃台確認」（整合）
   if (okUn.length) h += pastBox(cd.bl ? 'blind' : 'look', K.act(CFG.stg, c), nm(okUn), '', c);
   var nmT = function(ids){ return ids.map(function(i){ var p = (r.ps || []).filter(function(x){ return x.i === i; })[0], st0 = p ? K.state(r, p, c, cd.live, L) : null; return (p ? K.short(p) : '第 ' + (i + 1) + ' 位') + (st0 && st0.hm ? ' ' + st0.hm : ''); }).join('、'); };   // ★ 12-08 第 28 項
   if (okIn.length) h += '<div class="ck2b g" data-st="c"><b>已報到 ✓（工作人員看得到了）</b>' + K.esc(lab) + '：' + nmT(okIn).split('、').map(function(x){ return '<span class="ck2nw">' + K.esc(x) + '</span>'; }).join('、') + '<br>領房卡、小卡時請出示這個畫面。</div>';
@@ -849,15 +931,16 @@ function cardMain(cd, ci, pre){
   if (rG.w.length) h += '<div class="ck2b y" data-st="redo"><b>重新報到已送出，等工作人員確認（約 1～2 分鐘）</b>要取消的：' + K.esc(nm(rG.w)) + '。</div>';
   if (rG.k.length) h += '<div class="ck2b y" data-st="redo"><b>請到櫃台確認要取消的這幾位</b>' + K.esc(nm(rG.k)) + '：工作人員收到了，但還沒有取消。</div>';
   if (rG.g.length) h += '<div class="ck2b g" data-st="redo"><b>已重新報到 ✓ ' + K.esc(rHm) + '（以這一次為準）</b>取消之前的報到：' + K.esc(nm(rG.g)) + '<br>工作人員看得到了。</div>';
+  if (okRv.length) h += '<div class="ck2b y" data-st="rv"><b>' + K.esc(K.RV.h) + '</b>' + K.esc(nm(okRv)) + '：' + K.esc(K.RV.why) + '還要報到的話，在下面勾選名字、再按一次報到；有疑問請到櫃台。</div>';   // ★ 12-22 T181（字句見 K.RV）
   if (okChk.length) h += '<div class="ck2b y" data-st="chk"><b>請到櫃台確認這幾位</b>' + K.esc(nm(okChk)) + '：工作人員收到了，但報名資料在您查詢後有更動，要當面確認一下。</div>';
   /* 一人一行 */
   (r.ps || []).forEach(function(p){
     var s = K.state(r, p, c, cd.live, L), id = 'ck2_' + ci + '_' + p.i, w = '<span class="ck2w"><em>' + K.role(p) + '</em>' + K.esc(K.who(p)) + '</span>';
     var W = function(st){ return '<span class="ck2w"><em>' + K.role(p) + '</em>' + K.esc(K.who(p)) + '<span class="ck2s">' + st + '</span></span>'; };   // 狀態放在名字下面（名字不會被擠成兩行）
-    if (s.k === 'done') h += '<div class="ck2p done" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">✓</span>' + W('已報到 ✓ ' + K.esc(s.hm) + '（' + K.esc(srcL(s.src)) + '）') + '</div>';
+    if (s.k === 'done') h += '<div class="ck2p done" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">✓</span>' + W('已報到 ✓ ' + K.esc(s.hm) + '（' + K.esc(srcL(s.src)) + (s.cf ? '，工作人員已確認' : '') + '）') + '</div>';
     else if (s.k === 'chk') h += '<div class="ck2p pend" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">?</span>' + W('已收到，請到櫃台確認') + '</div>';
     else if (s.k === 'pend') h += '<div class="ck2p pend" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">' + (s.fail ? '！' : '…') + '</span>' + W(s.fail ? '還沒送出（記在這支手機），連上網會自動送出' : K.esc(s.hm) + ' 已送出，等工作人員確認') + '</div>';
-    else if (s.k === 'due') h += '<label class="ck2p due" data-i="' + p.i + '" for="' + id + '"><input type="checkbox" id="' + id + '" data-a="t" data-c="' + ci + '" data-i="' + p.i + '"' + (cd.checked.indexOf(p.i) >= 0 ? ' checked' : '') + '>' + (s.un ? W('已取消之前的報到（' + K.esc(s.hm || '') + ' 重新報到）') : w) + '</label>';
+    else if (s.k === 'due') h += '<label class="ck2p due" data-i="' + p.i + '" for="' + id + '"><input type="checkbox" id="' + id + '" data-a="t" data-c="' + ci + '" data-i="' + p.i + '"' + (cd.checked.indexOf(p.i) >= 0 ? ' checked' : '') + '>' + (s.un ? W('已取消之前的報到（' + K.esc(s.hm || '') + ' 重新報到）') : s.ot ? W('已被改成沒報到（別支手機或工作人員），要報到請再勾') : w) + '</label>';
     else { var oc = K.openCodes(CFG.stg, C.now()), o = s.other.filter(function(x){ return x !== c && oc.indexOf(x) >= 0; }).map(function(x){ return K.stgLabel(CFG.stg, x); });
       h += '<div class="ck2p na" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">－</span>' + W('這一段不用報到' + (o.length ? '（要報的是：' + K.esc(o.join('、')) + '）' : '') + '') + '</div>'; }
   });
@@ -871,7 +954,7 @@ function cardMain(cd, ci, pre){
   } else if (!ok.length && !sent.length && !q.length) h += '<div class="ck2b n">這一段大家都已經報到了。</div>';
   if (!trial) pk.alts.concat(pk.cur).filter(function(x){ return x && x !== c; }).forEach(function(x){ h += '<button type="button" class="ck2alt" data-a="alt" data-c="' + ci + '" data-code="' + x + '">不是這個？改成' + K.esc(K.act(CFG.stg, x)) + '</button>'; });
   /* ★ 寺方本人 12-08 16:5x「按錯了…在那一段報到沒有關閉之前都可以重新報到，系統只讀最新的」 */
-  h += '<p class="ck2fine" data-st="redohint">按錯了？在這一段報到截止前，可以重新報到，以最新一次為準。</p>';
+  if (!K.allLocked(r, c, cd.live, L)) h += '<p class="ck2fine" data-st="redohint">按錯了？在這一段報到截止前，可以重新報到，以最新一次為準。</p>';   // ★ 12-22 T043 補：全部鎖住就不講
   if (!trial && (r.ps || []).some(function(p){ return K.canRedo(K.state(r, p, c, cd.live, L)); }))
     h += '<button type="button" class="ck2back" id="ck2redo' + ci + '" data-a="redo" data-c="' + ci + '">重新報到（按錯了要改）</button>';
   return h + '</div>';
@@ -909,7 +992,7 @@ function redoHTML(cd, ci, c, L, sec, two){
   (r.ps || []).forEach(function(p){
     var s = K.state(r, p, c, cd.live, L), id = 'ck2r_' + ci + '_' + p.i;
     var W = function(st){ return '<span class="ck2w"><em>' + K.role(p) + '</em>' + K.esc(K.who(p)) + (st ? '<span class="ck2s">' + st + '</span>' : '') + '</span>'; };
-    if (s.k === 'done' && s.src !== '自') h += '<div class="ck2p done" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">✓</span>' + W('已報到 ✓ ' + K.esc(s.hm) + '（' + K.esc(srcL(s.src)) + '確認，要改請洽工作人員）') + '</div>';
+    if (K.locked(s)) h += '<div class="ck2p done" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">✓</span>' + W('已報到 ✓ ' + K.esc(s.hm) + '（' + K.esc(s.cf ? '工作人員已' : srcL(s.src)) + '確認，要改請洽工作人員）') + '</div>';
     else if (K.canRedo(s) || s.k === 'due') h += '<label class="ck2p due" data-i="' + p.i + '" for="' + id + '"><input type="checkbox" id="' + id + '" data-a="rt" data-c="' + ci + '" data-i="' + p.i + '"' + (cd.rchk.indexOf(p.i) >= 0 ? ' checked' : '') + '>' +
       W(K.canRedo(s) ? '之前報到 ' + K.esc(s.hm || '') + '（沒勾＝取消）' : '') + '</label>';
     else h += '<div class="ck2p na" data-i="' + p.i + '"><span class="ck2lock" aria-hidden="true">－</span>' + W('這一段不用報到') + '</div>';
@@ -949,8 +1032,14 @@ C.step = function(n){ var o = $('gmsteps'); if (!o) return; o.setAttribute('data
 function whereHTML(n){ return '<div class="ck2where" id="ck2where">目前在<b>' + '①②③'.charAt(n - 1) + ' ' + STEPS[n - 1] + '</b>（共 3 步）</div>'; }
 var RE_BTN = '<button type="button" class="ck2back ck2swap" id="ck2re" data-a="re">‹ 回上一步（重新輸入電話）</button>';
 function defOf(cd, c, L){ return K.defFor(cd.rec, c, cd.live, L, FOCUS && FOCUS.k === cd.rec.k ? FOCUS.i : null); }
+/* ★ 12-22 R3g 整合（第四版非作者審建議①）：點名字立刻讀那一張的重試只留一條。原本同一位點三次會疊三條重試（讀失敗時讀 18 次）。
+   RD1T＝目前排著的重試計時、RD1N＝第幾次點名字；換人／回名單（who）／C.stop 都清掉計時、號碼加一，舊的那條讀回來也不再動畫面。
+   C.rd1Cnt 只給測試數「點名字讀了幾次」。 */
+var RD1T = null, RD1N = 0; C.rd1Cnt = 0;
+function rd1Stop(){ if (RD1T){ clearTimeout(RD1T); RD1T = null; } RD1N++; }
 function focus(ri, i){
   var r = ALL[ri]; if (!r) return;
+  rd1Stop();
   FOCUS = { ri:ri, k:r.k, i:i };
   var cd = CARDS.filter(function(x){ return x.rec.k === r.k; })[0];
   CARDS = cd ? [cd] : [];
@@ -958,6 +1047,15 @@ function focus(ri, i){
   var me = lsGet(ME_KEY, null); if (me && SRC && me.p === SRC.p){ me.f = r.k + ':' + i; lsSet(ME_KEY, me); }
   render(); goTo($('gmlist'));   // ★ 12-02 捲到卡片（扣掉頂端導覽列）
   schedule(ACTIVE_GEN);
+  /* ★ 12-22 T028 第三版（非作者審必修 1）：點了誰就立刻讀他那一張一次（回名單後別張不在輪詢裡，手上的可能是舊的或從沒讀過），
+     讀到後還沒動過勾選才重算預設（跟 C.take 一樣），已被櫃台報到的人不會再出可按的報到鈕。開關 t028 關（或讀不到 off）＝照改之前，不多讀。 */
+  /* ★ 第四版（非作者審 R3f3 建議 1）：讀失敗（okR 沒更新）就隔 T.poll 再讀，最多 6 次（約 1 分鐘），不拿舊資料讓人送 */
+  /* ★ R3g 整合：重試只留一條（RD1N 號碼對不上就停）；畫面藏起來（切到別的 App）就不再重試，回來時輪詢會接手 */
+  var g = ACTIVE_GEN, t0 = Date.now(), n = 0, my = RD1N;
+  function rd1(){ RD1T = null; if (my !== RD1N) return; C.rd1Cnt++; fbRead(g, [cd]).then(function(){ if (g !== ACTIVE_GEN || CARDS[0] !== cd || my !== RD1N) return;
+    if ((cd.okR || 0) < t0 && ++n < 6){ if (!C.isHidden()) RD1T = setTimeout(rd1, C.T.poll); return; }
+    if (!cd.touched && cd.code) cd.checked = defOf(cd, cd.code, items()); render(); schedule(g); }); }
+  if (cd && t028On()) rd1();
 }
 /* ★ 12-16 BUG-2：頁面開著不動、跨過報到時間窗（例：12/25 23:59 → 12/26 00:00 入住換上車），原本要等下一次重畫才換段。
    每 30 秒（C.T.stgTick）與切回這一頁時，看「現在開著的時間窗」有沒有變；變了就重畫（送出中不打斷，等送完下一輪再換）。 */
@@ -1088,7 +1186,7 @@ function onClick(e){
   else if (a === 'alt'){ e.preventDefault(); var cd = CARDS[ci]; cd.code = t.getAttribute('data-code'); cd.cf = false; cd.checked = defOf(cd, cd.code, items()); render(); }
   else if (a === 'prt'){ e.preventDefault(); if (prtMake()) setTimeout(function(){ try { W.print(); } catch (x){} }, 60); }
   else if (a === 'pick'){ e.preventDefault(); focus(+t.getAttribute('data-r'), +t.getAttribute('data-i')); }
-  else if (a === 'who'){ e.preventDefault(); FOCUS = null; CARDS = ALL.map(function(r){ return CARDS.filter(function(x){ return x.rec.k === r.k; })[0] || { rec:r, live:null, liveS:'', code:'', checked:[], busy:false }; }); render(); goTo($('gmlist')); }
+  else if (a === 'who'){ e.preventDefault(); rd1Stop(); FOCUS = null; CARDS = ALL.map(function(r){ return CARDS.filter(function(x){ return x.rec.k === r.k; })[0] || { rec:r, live:null, liveS:'', code:'', checked:[], busy:false }; }); render(); goTo($('gmlist')); }
   else if (a === 'redo'){ e.preventDefault(); var cr = CARDS[ci]; if (!cr || !cr.code) return; cr.redo = true; cr.rcf = false; cr.cf = false; cr.rchk = null; render(); goTo($('ck2c' + ci)); }
   else if (a === 'rgo'){ e.preventDefault(); var cg = CARDS[ci]; if (!cg || !cg.redo) return; cg.rcf = true; render(); goTo($('ck2rcf' + ci) || $('ck2c' + ci)); }
   else if (a === 'rok'){ e.preventDefault(); sendRe(ci); }
@@ -1119,13 +1217,13 @@ function onChange(e){
   else if (a === 'bst'){ var ck = +t.getAttribute('data-c'), cs = CARDS[ck]; if (!cs) return; cs.bs = t.value; cs.bchk = null; cs.bcf = ''; render(); }
   else if (a === 'me' && t.checked && SRC){ lsSet(ME_KEY, Object.assign({ s:SRC.s === 'q' ? 'q' : 'p', p:SRC.p, k:u2b(SRC.kek) }, FOCUS ? { f:FOCUS.k + ':' + FOCUS.i } : {})); render(); }   /* ★ 只存檔名＋金鑰（＋點的是哪一位：R鍵:序），不存電話 */
 }
-C.stop = function(){ ACTIVE_GEN++; C.active = false; CARDS = []; ALL = []; FOCUS = null; if (POLL){ clearTimeout(POLL); POLL = null; } };
+C.stop = function(){ ACTIVE_GEN++; rd1Stop(); C.active = false; CARDS = []; ALL = []; FOCUS = null; if (POLL){ clearTimeout(POLL); POLL = null; } };
 /** 頁面查到之後交給這裡。回 false＝這一版沒開（v.json 沒有 ckv:2），頁面照舊版畫。 */
 C.take = async function(list, src){
   var v = await C.ready;
   if (!v || !C.on() || !Array.isArray(list) || !list.every(function(r){ return r && Array.isArray(r.ps) && r.ps.length && r.tk; })){   // 舊資料（沒有 ps）→ 舊版
     if (C.active) C.stop(); C.src = null; return false; }
-  C.stop(); ACTIVE_GEN++; C.active = true;
+  C.stop(); ACTIVE_GEN++; C.active = true; K.T181 = t181On();   // ★ 12-22 T181
   SRC = src || C.src || null; C.src = null;
   if (SRC && 'qpm'.indexOf(SRC.s) < 0) SRC.s = 'p';
   ALL = list.slice(); FOCUS = null;
