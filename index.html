@@ -640,6 +640,9 @@ nav.hasmore::after{display:block}
 .siteinfo dd{margin:0; color:var(--by-ivory); word-break:break-word;}
 .siteinfo a{color:var(--by-gold); text-decoration:underline; text-underline-offset:3px; display:inline-block; padding:6px 0; margin:-6px 0;}
 @media(max-width:420px){ .siteinfo dl{grid-template-columns:1fr; gap:0;} .siteinfo dd{margin-bottom:6px;} }
+/* 12-28 里程碑的「數位紀錄」連結（寺方：重要里程碑點下去看得到數位資料）。只放文字連結、新分頁開、不嵌入不自動播放；其他里程碑要加，照樣在 .t 裡放 a.tlink */
+.tl .tlink{display:inline-flex;align-items:center;min-height:44px;margin-top:2px;color:var(--by-gold-bright);text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(240,206,140,.5);font-size:.95rem;letter-spacing:.04em}
+.tl .tlink:hover,.tl .tlink:focus-visible{color:#fff}
 </style>
 <script type="application/ld+json">
 {
@@ -961,7 +964,7 @@ nav.hasmore::after{display:block}
       <div class="it reveal"><div class="w">2025.03 – 09</div><div class="t">建築結構討論會議、台東縣府溝通會議</div></div>
       <div class="it reveal"><div class="w">2025.09</div><div class="t">申請「興辦事業計劃書」變更</div></div>
       <div class="it reveal big"><div class="w">2026.04.28</div><div class="t">通過興辦事業計畫</div></div>
-      <div class="it reveal big"><div class="w">2026.12.26</div><div class="t"><b>寶嚴山寶嚴禪寺動土大典</b>——萬眾一心，千鏟立基</div></div>
+      <div class="it reveal big"><div class="w">2026.12.26</div><div class="t"><b>寶嚴山寶嚴禪寺動土大典</b>——萬眾一心，千鏟立基<br><a class="tlink" href="https://www.facebook.com/reel/2733724543753015/" target="_blank" rel="noopener">▶ 觀看動土大典影片（Facebook）</a></div></div>
       <div class="it reveal"><div class="w">第一階段</div><div class="t">建設神聖殿堂：普光明殿（大雄寶殿）、楞嚴禪堂、毗盧遮那藏殿、國際佛學研修院、空中禪堂（遊客中心）、僧眾閉關房等主體結構，並完善周邊景觀與系統</div></div>
       <div class="it reveal"><div class="w">第二階段</div><div class="t">國際學習資源中心與人才進駐：整合六藝課程與藝術文化、休閒度假等多元內容，打造 ALL IN ONE 自給自足的永續社區，邁向全球聯盟</div></div>
     </div>
